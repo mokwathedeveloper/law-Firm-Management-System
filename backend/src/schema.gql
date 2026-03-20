@@ -1,0 +1,278 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type Activity {
+  action: String!
+  case_id: String
+  created_at: String!
+  entity_id: String
+  entity_type: String
+  id: ID!
+  tenant_id: String!
+  user_id: String
+  users: UserEntity
+}
+
+type Archive {
+  archived_at: String!
+  archived_by: String
+  case: Case
+  case_id: String!
+  created_at: String!
+  entity_id: String!
+  entity_type: String!
+  id: ID!
+  reason: String
+  tenant_id: String!
+}
+
+input ArchiveCaseInput {
+  case_id: String!
+  reason: String
+}
+
+input AssignTaskInput {
+  assignee_id: String
+  case_id: String!
+  description: String
+  due_date: String
+  priority: String
+  title: String!
+  type: TaskType
+}
+
+type Case {
+  assigned_lawyer_id: String
+  case_number: String!
+  client_id: String
+  closed_at: String
+  court: String
+  created_at: String!
+  id: ID!
+  opened_at: String!
+  priority: CasePriority!
+  status: CaseStatus!
+  tenant_id: String!
+  title: String!
+}
+
+enum CasePriority {
+  HIGH
+  LOW
+  MEDIUM
+  URGENT
+}
+
+enum CaseStatus {
+  CLOSED
+  DRAFTING
+  FILING
+  HEARING
+  INTAKE
+  JUDGMENT
+  SERVICE
+}
+
+type Client {
+  company: String
+  created_at: String!
+  email: String
+  full_name: String!
+  id: ID!
+  notes: String
+  phone: String
+  tenant_id: String!
+}
+
+input CreateCaseInput {
+  assigned_lawyer_id: String
+  case_number: String!
+  client_id: String
+  court: String
+  priority: CasePriority
+  title: String!
+}
+
+input CreateClientInput {
+  company: String
+  email: String
+  full_name: String!
+  notes: String
+  phone: String
+}
+
+type DashboardStats {
+  activeCases: Int!
+  documentsUploaded: Int!
+  pendingTasks: Int!
+  statusBreakdown: [StatusCount!]!
+  totalClients: Int!
+  upcomingHearings: Int!
+}
+
+type Document {
+  case: Case
+  case_id: String
+  created_at: String!
+  id: ID!
+  name: String!
+  size_bytes: Float
+  storage_path: String!
+  tenant_id: String!
+  type: String!
+  uploaded_by: String
+}
+
+type Hearing {
+  case_id: String!
+  court: String
+  created_at: String!
+  id: ID!
+  notes: String
+  scheduled_at: String!
+  status: String!
+  tenant_id: String!
+  title: String!
+}
+
+type Mutation {
+  activateTenant(id: ID!): Tenant!
+  archiveCase(input: ArchiveCaseInput!): Archive!
+  assignTask(input: AssignTaskInput!): Task!
+  createCase(input: CreateCaseInput!): Case!
+  createClient(input: CreateClientInput!): Client!
+  scheduleHearing(input: ScheduleHearingInput!): Hearing!
+  updateCaseStatus(input: UpdateCaseStatusInput!): Case!
+  updateProfile(input: UpdateProfileInput!): UserEntity!
+  updateTaskFeedback(input: UpdateTaskFeedbackInput!): Task!
+  updateTaskStatus(input: UpdateTaskStatusInput!): Task!
+  updateUserRole(input: UpdateUserRoleInput!): UserEntity!
+  uploadDocument(input: UploadDocumentInput!): Document!
+}
+
+type Query {
+  archivedCases: [Archive!]!
+  case(id: String!): Case!
+  caseActivities(caseId: String!): [Activity!]!
+  caseDocuments(caseId: String!): [Document!]!
+  caseTasks(caseId: String!): [Task!]!
+  cases: [Case!]!
+  clients: [Client!]!
+  dashboardStats: DashboardStats!
+  documentSignedUrl(documentId: String!): SignedUrl!
+  me: UserEntity!
+  recentActivities(limit: Float! = 10): [Activity!]!
+  tasks: [Task!]!
+  teamMembers: [UserEntity!]!
+  tenantDocuments: [Document!]!
+  tenants: [Tenant!]!
+  upcomingHearings: [Hearing!]!
+}
+
+input ScheduleHearingInput {
+  case_id: String!
+  court: String
+  notes: String
+  scheduled_at: String!
+  title: String!
+}
+
+type SignedUrl {
+  expires_at: String!
+  url: String!
+}
+
+type StatusCount {
+  count: Int!
+  status: String!
+}
+
+type Task {
+  assignee_id: String
+  case_id: String
+  created_at: String!
+  description: String
+  due_date: String
+  feedback: String
+  id: ID!
+  priority: String!
+  status: TaskStatus!
+  tenant_id: String!
+  title: String!
+  type: TaskType!
+}
+
+enum TaskStatus {
+  COMPLETED
+  IN_PROGRESS
+  REVIEW
+  TODO
+}
+
+enum TaskType {
+  CLIENT_MEETING
+  COURT_ATTENDANCE
+  DOCUMENT_SERVICE
+  DRAFTING
+  FILING
+  GENERAL
+}
+
+type Tenant {
+  created_at: String!
+  id: ID!
+  name: String!
+  plan: String
+  slug: String!
+  status: TenantStatus!
+}
+
+enum TenantStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+
+input UpdateCaseStatusInput {
+  id: String!
+  status: CaseStatus!
+}
+
+input UpdateProfileInput {
+  avatar_url: String
+  full_name: String
+}
+
+input UpdateTaskFeedbackInput {
+  feedback: String!
+  id: String!
+}
+
+input UpdateTaskStatusInput {
+  id: String!
+  status: TaskStatus!
+}
+
+input UpdateUserRoleInput {
+  role: String!
+  user_id: String!
+}
+
+input UploadDocumentInput {
+  case_id: String!
+  name: String!
+  size_bytes: Float
+  storage_path: String!
+  type: String
+}
+
+type UserEntity {
+  avatar_url: String
+  created_at: String!
+  email: String!
+  full_name: String
+  id: ID!
+  role: String!
+  tenant_id: String!
+}
