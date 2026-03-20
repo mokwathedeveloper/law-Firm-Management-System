@@ -1,0 +1,237 @@
+-- ============================================================
+-- LexDesk Schema Migration
+-- Run this in Supabase SQL Editor (Dashboard → SQL Editor)
+-- ============================================================
+
+-- Tenants
+CREATE TABLE IF NOT EXISTS tenants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  plan TEXT DEFAULT 'starter',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Users (extends Supabase auth.users)
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  full_name TEXT,
+  role TEXT DEFAULT 'lawyer' CHECK (role IN ('admin','lawyer','paralegal','clerk','secretary','process_server','client')),
+  avatar_url TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Clients
+CREATE TABLE IF NOT EXISTS clients (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  company TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Cases
+CREATE TABLE IF NOT EXISTS cases (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  case_number TEXT NOT NULL,
+  title TEXT NOT NULL,
+  client_id UUID REFERENCES clients(id),
+  court TEXT,
+  status TEXT DEFAULT 'intake' CHECK (status IN ('intake','filing','hearing','judgment','closed')),
+  priority TEXT DEFAULT 'medium' CHECK (priority IN ('low','medium','high','urgent')),
+  assigned_lawyer_id UUID REFERENCES users(id),
+  opened_at TIMESTAMPTZ DEFAULT NOW(),
+  closed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Tasks
+CREATE TABLE IF NOT EXISTS tasks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  case_id UUID REFERENCES cases(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  status TEXT DEFAULT 'todo' CHECK (status IN ('todo','in_progress','review','completed')),
+  priority TEXT DEFAULT 'medium' CHECK (priority IN ('low','medium','high','urgent')),
+  assignee_id UUID REFERENCES users(id),
+  due_date TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Documents
+CREATE TABLE IF NOT EXISTS documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  case_id UUID REFERENCES cases(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT DEFAULT 'document' CHECK (type IN ('document','evidence')),
+  storage_path TEXT NOT NULL,
+  size_bytes BIGINT,
+  uploaded_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Hearings
+CREATE TABLE IF NOT EXISTS hearings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  case_id UUID NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  court TEXT,
+  scheduled_at TIMESTAMPTZ NOT NULL,
+  notes TEXT,
+  status TEXT DEFAULT 'scheduled' CHECK (status IN ('scheduled','completed','adjourned','cancelled')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Activities (immutable audit log)
+CREATE TABLE IF NOT EXISTS activities (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  case_id UUID REFERENCES cases(id) ON DELETE SET NULL,
+  user_id UUID REFERENCES users(id),
+  action TEXT NOT NULL,
+  entity_type TEXT,
+  entity_id UUID,
+  metadata JSONB,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Archives
+CREATE TABLE IF NOT EXISTS archives (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  entity_type TEXT NOT NULL,
+  entity_id UUID NOT NULL,
+  archived_by UUID REFERENCES users(id),
+  reason TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================
+-- Indexes
+-- ============================================================
+CREATE INDEX IF NOT EXISTS idx_cases_tenant        ON cases(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_cases_status        ON cases(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant        ON tasks(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_case          ON tasks(case_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_status        ON tasks(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_documents_case      ON documents(case_id);
+CREATE INDEX IF NOT EXISTS idx_documents_tenant    ON documents(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_hearings_tenant_date ON hearings(tenant_id, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_activities_case     ON activities(case_id);
+CREATE INDEX IF NOT EXISTS idx_activities_tenant   ON activities(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_tenant      ON clients(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_archives_entity     ON archives(entity_id, entity_type);
+
+-- ============================================================
+-- Enable RLS
+-- ============================================================
+ALTER TABLE tenants    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE clients    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cases      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE documents  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hearings   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE archives   ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================
+-- RLS Policies — tenant isolation
+-- ============================================================
+
+-- Helper: get current user's tenant_id
+CREATE OR REPLACE FUNCTION get_tenant_id()
+RETURNS UUID LANGUAGE sql STABLE AS $$
+  SELECT tenant_id FROM users WHERE id = auth.uid()
+$$;
+
+-- clients
+DROP POLICY IF EXISTS tenant_isolation ON clients;
+CREATE POLICY tenant_isolation ON clients
+  USING (tenant_id = get_tenant_id());
+
+-- cases
+DROP POLICY IF EXISTS tenant_isolation ON cases;
+CREATE POLICY tenant_isolation ON cases
+  USING (tenant_id = get_tenant_id());
+
+-- tasks
+DROP POLICY IF EXISTS tenant_isolation ON tasks;
+CREATE POLICY tenant_isolation ON tasks
+  USING (tenant_id = get_tenant_id());
+
+-- documents
+DROP POLICY IF EXISTS tenant_isolation ON documents;
+CREATE POLICY tenant_isolation ON documents
+  USING (tenant_id = get_tenant_id());
+
+-- hearings
+DROP POLICY IF EXISTS tenant_isolation ON hearings;
+CREATE POLICY tenant_isolation ON hearings
+  USING (tenant_id = get_tenant_id());
+
+-- activities
+DROP POLICY IF EXISTS tenant_isolation ON activities;
+CREATE POLICY tenant_isolation ON activities
+  USING (tenant_id = get_tenant_id());
+
+-- archives
+DROP POLICY IF EXISTS tenant_isolation ON archives;
+CREATE POLICY tenant_isolation ON archives
+  USING (tenant_id = get_tenant_id());
+
+-- users: can only see users in same tenant
+DROP POLICY IF EXISTS tenant_isolation ON users;
+CREATE POLICY tenant_isolation ON users
+  USING (tenant_id = get_tenant_id());
+
+-- ============================================================
+-- Auto-create user profile on signup trigger
+-- ============================================================
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  default_tenant_id UUID;
+BEGIN
+  -- Create a new tenant for each signup (single-tenant onboarding)
+  INSERT INTO tenants (name, slug)
+  VALUES (
+    COALESCE(NEW.raw_user_meta_data->>'firm_name', 'My Law Firm'),
+    LOWER(REPLACE(COALESCE(NEW.raw_user_meta_data->>'firm_name', 'firm-' || gen_random_uuid()::text), ' ', '-'))
+  )
+  RETURNING id INTO default_tenant_id;
+
+  -- Create user profile
+  INSERT INTO users (id, tenant_id, email, full_name, role)
+  VALUES (
+    NEW.id,
+    default_tenant_id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+    'admin'  -- first user of a new tenant is always admin
+  );
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
+-- ============================================================
+-- Storage bucket (run separately in Supabase Storage UI or here)
+-- ============================================================
+-- INSERT INTO storage.buckets (id, name, public)
+-- VALUES ('case-documents', 'case-documents', false)
+-- ON CONFLICT (id) DO NOTHING;
