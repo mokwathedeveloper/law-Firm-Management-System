@@ -62,32 +62,31 @@ export function TaskForm({ onSuccess, onCancel, initialCaseId }: TaskFormProps) 
   const members: User[] = teamData?.teamMembers ?? [];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="space-y-2.5">
-        <Label htmlFor="title" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <ListTodo size={14} className="text-accent" /> Task Description
+    <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
+      <div className="space-y-2">
+        <Label htmlFor="title" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <ListTodo size={12} className="text-accent" /> Task Description
         </Label>
         <Input
           id="title"
           required
-          className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
           placeholder="e.g. Draft Statement of Defence"
           value={formData.title}
           onChange={e => setFormData({ ...formData, title: e.target.value })}
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="space-y-2.5">
-          <Label htmlFor="case" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <Briefcase size={14} className="text-accent" /> Related Case Matter
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label htmlFor="case" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <Briefcase size={12} className="text-accent" /> Related Case Matter
           </Label>
           <Select 
             disabled={!!initialCaseId}
             onValueChange={(val) => setFormData({ ...formData, case_id: val })}
             value={formData.case_id}
           >
-            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all">
+            <SelectTrigger>
               <SelectValue placeholder="Select Case" />
             </SelectTrigger>
             <SelectContent>
@@ -97,15 +96,15 @@ export function TaskForm({ onSuccess, onCancel, initialCaseId }: TaskFormProps) 
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-2.5">
-          <Label htmlFor="type" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <ShieldAlert size={14} className="text-accent" /> Work Category
+        <div className="space-y-2">
+          <Label htmlFor="type" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <ShieldAlert size={12} className="text-accent" /> Work Category
           </Label>
           <Select 
             onValueChange={(val) => setFormData({ ...formData, type: val as TaskType })}
             value={formData.type}
           >
-            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all">
+            <SelectTrigger>
               <SelectValue placeholder="Task Type" />
             </SelectTrigger>
             <SelectContent>
@@ -120,16 +119,16 @@ export function TaskForm({ onSuccess, onCancel, initialCaseId }: TaskFormProps) 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="space-y-2.5">
-          <Label htmlFor="assignee" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <UserIcon size={14} className="text-accent" /> Assignee
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label htmlFor="assignee" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <UserIcon size={12} className="text-accent" /> Assignee
           </Label>
           <Select 
             onValueChange={(val) => setFormData({ ...formData, assignee_id: val })}
             value={formData.assignee_id}
           >
-            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all">
+            <SelectTrigger>
               <SelectValue placeholder="Select Team Member" />
             </SelectTrigger>
             <SelectContent>
@@ -139,15 +138,15 @@ export function TaskForm({ onSuccess, onCancel, initialCaseId }: TaskFormProps) 
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-2.5">
-          <Label htmlFor="priority" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <ShieldAlert size={14} className="text-accent" /> Urgency
+        <div className="space-y-2">
+          <Label htmlFor="priority" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <ShieldAlert size={12} className="text-accent" /> Urgency
           </Label>
           <Select 
             onValueChange={(val) => setFormData({ ...formData, priority: val as CasePriority })}
             value={formData.priority}
           >
-            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all">
+            <SelectTrigger>
               <SelectValue placeholder="Priority" />
             </SelectTrigger>
             <SelectContent>
@@ -160,39 +159,38 @@ export function TaskForm({ onSuccess, onCancel, initialCaseId }: TaskFormProps) 
         </div>
       </div>
 
-      <div className="space-y-2.5">
-        <Label htmlFor="due_date" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <Calendar size={14} className="text-accent" /> Final Deadline
+      <div className="space-y-2">
+        <Label htmlFor="due_date" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <Calendar size={12} className="text-accent" /> Final Deadline
         </Label>
         <Input
           id="due_date"
           type="date"
-          className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
           value={formData.due_date}
           onChange={e => setFormData({ ...formData, due_date: e.target.value })}
         />
       </div>
 
-      <div className="space-y-2.5">
-        <Label htmlFor="description" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <AlignLeft size={14} className="text-accent" /> Assignment Instructions
+      <div className="space-y-2">
+        <Label htmlFor="description" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <AlignLeft size={12} className="text-accent" /> Assignment Instructions
         </Label>
         <textarea
           id="description"
-          className="input min-h-[120px] py-3 bg-slate-50/50 border-slate-200 focus:bg-white transition-all resize-none text-sm"
+          className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/10 focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 resize-none font-medium"
           placeholder="Provide specific instructions or details for the assignee..."
           value={formData.description}
           onChange={e => setFormData({ ...formData, description: e.target.value })}
         />
       </div>
 
-      <div className="flex items-center justify-end gap-4 pt-8 border-t border-slate-100 mt-10">
-        <Button type="button" variant="ghost" onClick={onCancel} className="font-bold text-slate-500">
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-6 border-t border-slate-100 mt-8">
+        <Button type="button" variant="ghost" onClick={onCancel} className="w-full sm:w-auto font-bold text-slate-500">
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting} className="min-w-[180px] h-11 shadow-xl bg-accent text-primary-foreground font-black uppercase tracking-widest text-[10px] hover:shadow-accent/20 transition-all active:scale-95">
+        <Button type="submit" disabled={submitting} variant="accent" className="w-full sm:min-w-[200px] h-11 text-xs uppercase tracking-widest font-black">
           {submitting ? (
-            <><Loader2 size={18} className="animate-spin mr-2" /> Assigning...</>
+            <><Loader2 size={16} className="animate-spin mr-2" /> Assigning...</>
           ) : (
             <><ClipboardCheck size={16} className="mr-2" /> Confirm Assignment</>
           )}
