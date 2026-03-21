@@ -10,7 +10,7 @@ export class CasesRepository {
   async findAll(tenantId: string, limit = 50, offset = 0) {
     const { data, error } = await this.supabase
       .from('cases')
-      .select('*, clients(full_name), users!assigned_lawyer_id(full_name)', { count: 'exact' })
+      .select('id, case_number, title, status, priority, court, client_id, assigned_lawyer_id, opened_at, closed_at, created_at')
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
@@ -21,7 +21,7 @@ export class CasesRepository {
   async findById(id: string, tenantId: string) {
     const { data, error } = await this.supabase
       .from('cases')
-      .select('*')
+      .select('id, case_number, title, status, priority, court, client_id, assigned_lawyer_id, opened_at, closed_at, created_at')
       .eq('id', id)
       .eq('tenant_id', tenantId)
       .single();
