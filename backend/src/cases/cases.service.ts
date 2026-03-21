@@ -10,7 +10,9 @@ export class CasesService {
     private activities: ActivitiesService,
   ) {}
 
-  getCases(tenantId: string) { return this.repo.findAll(tenantId); }
+  getCases(tenantId: string, limit = 50, offset = 0) { 
+    return this.repo.findAll(tenantId, limit, offset); 
+  }
   getCase(id: string, tenantId: string) { return this.repo.findById(id, tenantId); }
 
   async createCase(input: CreateCaseInput, tenantId: string, userId: string) {
