@@ -12,6 +12,7 @@ import { useSidebar } from '@/hooks/useSidebar';
 
 const NAV = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/admin/tenants', icon: Building2, label: 'Administration', permission: 'tenant:read' },
   { href: '/cases', icon: Briefcase, label: 'Cases', permission: 'case:read' },
   { href: '/clients', icon: Users, label: 'Clients', permission: 'client:read' },
   { href: '/tasks', icon: CheckSquare, label: 'Tasks', permission: 'task:read' },
@@ -63,8 +64,13 @@ export function Sidebar() {
       {/* Navigation - Renders Immediately */}
       <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto custom-scrollbar select-none">
         {NAV.map(({ href, icon: Icon, label, permission }) => {
-          // If profile is loading, show all base nav. If loaded, check permission.
-          if (!loading && permission && !can(permission)) return null;
+          // 1. If we are still loading the initial profile, show everything to prevent UI flicker
+          // 2. Once loaded, if user is super_admin, they see everything
+          // 3. Otherwise, check specific permissions
+          const isSuperAdmin = user?.role === 'super_admin';
+          const hasAccess = !permission || isSuperAdmin || can(permission);
+          
+          if (!loading && !hasAccess) return null;
           
           const active = pathname === href || pathname.startsWith(href + '/');
           return (
