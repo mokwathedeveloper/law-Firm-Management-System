@@ -49,42 +49,39 @@ export function ClientForm({ onSuccess, onCancel }: ClientFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="space-y-2.5">
-        <Label htmlFor="full_name" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <User size={14} className="text-accent" /> Full Name / Primary Contact
+    <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
+      <div className="space-y-2">
+        <Label htmlFor="full_name" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <User size={12} className="text-accent" /> Full Name / Primary Contact
         </Label>
         <Input
           id="full_name"
           required
-          className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
           placeholder="e.g. Jane Doe"
           value={formData.full_name}
           onChange={e => setFormData({ ...formData, full_name: e.target.value })}
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="space-y-2.5">
-          <Label htmlFor="email" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <Mail size={14} className="text-accent" /> Email Address
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <Mail size={12} className="text-accent" /> Email Address
           </Label>
           <Input
             id="email"
             type="email"
-            className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
             placeholder="e.g. jane@example.com"
             value={formData.email}
             onChange={e => setFormData({ ...formData, email: e.target.value })}
           />
         </div>
-        <div className="space-y-2.5">
-          <Label htmlFor="phone" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-            <Phone size={14} className="text-accent" /> Phone Number
+        <div className="space-y-2">
+          <Label htmlFor="phone" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+            <Phone size={12} className="text-accent" /> Phone Number
           </Label>
           <Input
             id="phone"
-            className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
             placeholder="e.g. +254 700 000000"
             value={formData.phone}
             onChange={e => setFormData({ ...formData, phone: e.target.value })}
@@ -92,39 +89,38 @@ export function ClientForm({ onSuccess, onCancel }: ClientFormProps) {
         </div>
       </div>
 
-      <div className="space-y-2.5">
-        <Label htmlFor="company" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <Building2 size={14} className="text-accent" /> Company / Organization
+      <div className="space-y-2">
+        <Label htmlFor="company" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <Building2 size={12} className="text-accent" /> Company / Organization
         </Label>
         <Input
           id="company"
-          className="h-11 bg-slate-50/50 border-slate-200 focus:bg-white transition-all"
           placeholder="e.g. ABC Corporation"
           value={formData.company}
           onChange={e => setFormData({ ...formData, company: e.target.value })}
         />
       </div>
 
-      <div className="space-y-2.5">
-        <Label htmlFor="notes" className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-          <StickyNote size={14} className="text-accent" /> Internal Client Notes
+      <div className="space-y-2">
+        <Label htmlFor="notes" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 px-1">
+          <StickyNote size={12} className="text-accent" /> Internal Client Notes
         </Label>
         <textarea
           id="notes"
-          className="input min-h-[120px] py-3 bg-slate-50/50 border-slate-200 focus:bg-white transition-all resize-none text-sm"
-          placeholder="Add any additional details about the client relationship or specific preferences..."
+          className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/10 focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 resize-none font-medium"
+          placeholder="Add any additional details about the client relationship..."
           value={formData.notes}
           onChange={e => setFormData({ ...formData, notes: e.target.value })}
         />
       </div>
 
-      <div className="flex items-center justify-end gap-4 pt-8 border-t border-slate-100 mt-10">
-        <Button type="button" variant="ghost" onClick={onCancel} className="font-bold text-slate-500">
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-6 border-t border-slate-100 mt-8">
+        <Button type="button" variant="ghost" onClick={onCancel} className="w-full sm:w-auto font-bold text-slate-500">
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting} className="min-w-[180px] h-11 shadow-xl bg-accent text-primary-foreground font-black uppercase tracking-widest text-[10px] hover:shadow-accent/20 transition-all active:scale-95">
+        <Button type="submit" disabled={submitting} variant="accent" className="w-full sm:min-w-[200px] h-11 text-xs uppercase tracking-widest font-black">
           {submitting ? (
-            <><Loader2 size={18} className="animate-spin mr-2" /> Processing...</>
+            <><Loader2 size={16} className="animate-spin mr-2" /> Processing...</>
           ) : (
             <><UserPlus size={16} className="mr-2" /> Register Client</>
           )}
