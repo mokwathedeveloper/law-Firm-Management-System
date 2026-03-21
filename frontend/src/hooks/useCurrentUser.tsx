@@ -4,6 +4,9 @@ import { supabase } from '@/lib/supabase';
 import { User, Role, can } from '@/types';
 import { useRouter } from 'next/navigation';
 
+import { apolloClient } from '@/lib/apollo';
+import { GET_ME } from '@/lib/graphql';
+
 interface UserContextType {
   user: User | null;
   loading: boolean;
@@ -20,19 +23,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async () => {
     try {
-      const { data: profile, error } = await supabase
-        .from('users')
-        .select('id, tenant_id, email, full_name, role, avatar_url')
-        .eq('id', userId)
-        .single();
+      const { data, error } = await apolloClient.query({
+        query: GET_ME,
+        fetchPolicy: 'network-only'
+      });
       
-      if (error) {
-        console.error('Error fetching user profile:', error);
+      if (error || !data?.me) {
         return null;
       }
-      return profile as User;
+      return data.me as User;
     } catch (err) {
       console.error('Profile fetch crash:', err);
       return null;
@@ -44,7 +45,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
-        const profile = await fetchProfile(session.user.id);
+        const profile = await fetchProfile();
         setUser(profile);
       } else {
         setUser(null);
@@ -60,36 +61,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setUser(null);
+    apolloClient.clearStore();
     router.push('/login');
   }, [router]);
 
   useEffect(() => {
     let mounted = true;
 
-    async function initAuth() {
-      setLoading(true);
-      const { data: { session } } = await supabase.auth.getSession();
-      if (mounted) {
-        if (session?.user) {
-          const profile = await fetchProfile(session.user.id);
-          setUser(profile);
-        } else {
-          setUser(null);
-        }
-        setLoading(false);
-      }
-    }
-
-    initAuth();
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
       
       if (event === 'SIGNED_OUT') {
         setUser(null);
+        apolloClient.clearStore();
         router.push('/login');
       } else if (session?.user) {
-        const profile = await fetchProfile(session.user.id);
+        const profile = await fetchProfile();
         setUser(profile);
       } else {
         setUser(null);
@@ -107,7 +94,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     user,
     loading,
     role: user?.role,
-    can: (permission: string) => can(user?.role, permission),
+    can: (permission: string) => can(user, permission),
     refreshUser,
     signOut
   }), [user, loading, refreshUser, signOut]);
