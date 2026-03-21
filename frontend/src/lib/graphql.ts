@@ -160,7 +160,7 @@ export const GET_DOCUMENT_SIGNED_URL = gql`
 
 export const GET_ME = gql`
   query Me {
-    me { id email full_name role avatar_url created_at }
+    me { id email full_name role avatar_url permissions created_at }
   }
 `;
 
