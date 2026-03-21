@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/register'];
+const PUBLIC_PATHS = ['/login'];
 
 // Hardcoded allowed origins — never derived from user input or unvalidated env
 const ALLOWED_ORIGINS = new Set([
