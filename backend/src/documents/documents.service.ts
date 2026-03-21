@@ -11,18 +11,21 @@ export class DocumentsService {
     private activities: ActivitiesService,
   ) {}
 
-  async getCaseDocuments(caseId: string, tenantId: string) {
+  async getCaseDocuments(caseId: string, tenantId: string, limit: number = 50, offset: number = 0) {
     const { data, error } = await this.supabase
-      .from('documents').select('*')
+      .from('documents')
+      .select('id, case_id, name, type, storage_path, size_bytes, uploaded_by, created_at')
       .eq('case_id', caseId).eq('tenant_id', tenantId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
   async getTenantDocuments(tenantId: string) {
     const { data, error } = await this.supabase
-      .from('documents').select('*, case:cases(case_number, title)')
+      .from('documents')
+      .select('id, name, type, storage_path, size_bytes, uploaded_by, created_at, case:cases(case_number, title)')
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false });
     if (error) throw new BadRequestException(error.message);
@@ -30,6 +33,11 @@ export class DocumentsService {
   }
 
   async uploadDocument(input: UploadDocumentInput, tenantId: string, userId: string) {
+    // Validate storage path starts with caseId to match RLS requirements
+    if (!input.storage_path.startsWith(`${input.case_id}/`)) {
+      throw new BadRequestException('Invalid storage path. Must start with case ID.');
+    }
+
     const { data, error } = await this.supabase
       .from('documents')
       .insert({ ...input, tenant_id: tenantId, uploaded_by: userId })
