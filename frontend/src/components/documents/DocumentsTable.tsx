@@ -67,8 +67,8 @@ export function DocumentsTable({ documents, caseId }: { documents: Document[]; c
     const toastId = toast.loading('Uploading document...');
     
     try {
-      const path = `cases/${caseId}/documents/${Date.now()}-${file.name}`;
-      const { error } = await supabase.storage.from('law-firm-docs').upload(path, file);
+      const path = `${caseId}/${Date.now()}-${file.name}`;
+      const { error } = await supabase.storage.from('case-documents').upload(path, file);
       if (error) throw error;
       
       await uploadDocument({ 
