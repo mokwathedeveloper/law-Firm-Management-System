@@ -8,5 +8,6 @@ export class UserEntity {
   @Field({ nullable: true }) full_name?: string;
   @Field() role: string;
   @Field({ nullable: true }) avatar_url?: string;
+  @Field(() => [String], { nullable: true }) permissions?: string[];
   @Field() created_at: string;
 }
