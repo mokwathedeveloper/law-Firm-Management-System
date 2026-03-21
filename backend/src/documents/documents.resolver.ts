@@ -16,8 +16,13 @@ export class DocumentsResolver {
 
   @Query(() => [Document])
   @RequirePermission('document:read')
-  caseDocuments(@Args('caseId') caseId: string, @CurrentUser() user: User) {
-    return this.documentsService.getCaseDocuments(caseId, user.tenant_id);
+  caseDocuments(
+    @Args('caseId') caseId: string,
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @CurrentUser() user: User
+  ) {
+    return this.documentsService.getCaseDocuments(caseId, user.tenant_id, limit, offset);
   }
 
   @Query(() => [Document])
