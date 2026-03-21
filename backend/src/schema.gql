@@ -152,18 +152,18 @@ type Mutation {
 }
 
 type Query {
-  archivedCases: [Archive!]!
+  archivedCases(limit: Float = 50, offset: Float = 0): [Archive!]!
   case(id: String!): Case!
   caseActivities(caseId: String!): [Activity!]!
-  caseDocuments(caseId: String!): [Document!]!
+  caseDocuments(caseId: String!, limit: Float = 50, offset: Float = 0): [Document!]!
   caseTasks(caseId: String!): [Task!]!
-  cases: [Case!]!
+  cases(limit: Float = 50, offset: Float = 0): [Case!]!
   clients: [Client!]!
   dashboardStats: DashboardStats!
   documentSignedUrl(documentId: String!): SignedUrl!
   me: UserEntity!
   recentActivities(limit: Float! = 10): [Activity!]!
-  tasks: [Task!]!
+  tasks(limit: Float = 50, offset: Float = 0): [Task!]!
   teamMembers: [UserEntity!]!
   tenantDocuments: [Document!]!
   tenants: [Tenant!]!
@@ -273,6 +273,7 @@ type UserEntity {
   email: String!
   full_name: String
   id: ID!
+  permissions: [String!]
   role: String!
   tenant_id: String!
 }
