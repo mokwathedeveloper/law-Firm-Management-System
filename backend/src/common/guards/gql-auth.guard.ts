@@ -6,6 +6,9 @@ import { SUPABASE_ADMIN } from '../../database/supabase.module';
 
 @Injectable()
 export class GqlAuthGuard implements CanActivate {
+  private static cache = new Map<string, { data: any; expiry: number }>();
+  private readonly TTL = 60 * 1000; // 60 seconds cache
+
   constructor(
     @Inject(SUPABASE_ADMIN) private supabase: SupabaseClient,
     private config: ConfigService,
@@ -17,6 +20,14 @@ export class GqlAuthGuard implements CanActivate {
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (!token) throw new UnauthorizedException();
 
+    // 1. Check Cache
+    const cached = GqlAuthGuard.cache.get(token);
+    if (cached && cached.expiry > Date.now()) {
+      req.user = cached.data;
+      return true;
+    }
+
+    // 2. Fetch from Supabase
     const { data: { user }, error } = await this.supabase.auth.getUser(token);
     if (error || !user) throw new UnauthorizedException();
 
@@ -36,7 +47,12 @@ export class GqlAuthGuard implements CanActivate {
       throw new UnauthorizedException(`Your law firm is currently ${tenantStatus || 'pending admission'}. Please contact the administrator.`);
     }
 
-    req.user = { ...user, ...profile };
+    const userData = { ...user, ...profile };
+    
+    // 3. Update Cache
+    GqlAuthGuard.cache.set(token, { data: userData, expiry: Date.now() + this.TTL });
+    
+    req.user = userData;
     return true;
   }
 }
