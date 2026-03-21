@@ -9,18 +9,21 @@ export class TasksRepository {
 
   async findByCase(caseId: string, tenantId: string) {
     const { data, error } = await this.supabase
-      .from('tasks').select('*')
+      .from('tasks')
+      .select('id, case_id, title, description, feedback, status, priority, type, assignee_id, due_date, created_at')
       .eq('case_id', caseId).eq('tenant_id', tenantId)
       .order('created_at', { ascending: false });
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  async findAll(tenantId: string) {
+  async findAll(tenantId: string, limit: number = 50, offset: number = 0) {
     const { data, error } = await this.supabase
-      .from('tasks').select('*')
+      .from('tasks')
+      .select('id, case_id, title, description, feedback, status, priority, type, assignee_id, due_date, created_at')
       .eq('tenant_id', tenantId)
-      .order('due_date', { ascending: true });
+      .order('due_date', { ascending: true })
+      .range(offset, offset + limit - 1);
     if (error) throw new BadRequestException(error.message);
     return data;
   }
