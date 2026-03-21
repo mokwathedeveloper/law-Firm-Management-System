@@ -16,8 +16,12 @@ export class CasesResolver {
 
   @Query(() => [Case])
   @RequirePermission('case:read')
-  cases(@CurrentUser() user: User) {
-    return this.casesService.getCases(user.tenant_id);
+  cases(
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @CurrentUser() user: User
+  ) {
+    return this.casesService.getCases(user.tenant_id, limit, offset);
   }
 
   @Query(() => Case)
