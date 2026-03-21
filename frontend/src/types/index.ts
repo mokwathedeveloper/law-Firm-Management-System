@@ -17,41 +17,19 @@ export type CasePriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED';
 export type TaskType = 'FILING' | 'DRAFTING' | 'COURT_ATTENDANCE' | 'DOCUMENT_SERVICE' | 'CLIENT_MEETING' | 'GENERAL';
 
-// ─── Permission matrix (Professional RBAC) ─────────────────────────────────────
-const PERMISSIONS: Record<string, Role[]> = {
-  'tenant:read':          ['super_admin'],
-  'tenant:manage':        ['super_admin'],
-  'case:read':            ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'case:create':          ['admin', 'lawyer'],
-  'case:update':          ['admin', 'lawyer'],
-  'case:update_status':   ['admin', 'lawyer', 'clerk'],
-  'case:archive':         ['admin', 'lawyer'],
-  'task:read':            ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'task:create':          ['admin', 'lawyer', 'paralegal'],
-  'task:update_status':   ['admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'task:assign':          ['admin', 'lawyer'],
-  'task:feedback':        ['admin', 'lawyer'],
-  'document:read':        ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server'],
-  'document:upload':      ['admin', 'lawyer', 'paralegal', 'clerk', 'process_server'],
-  'document:delete':      ['admin', 'lawyer'],
-  'hearing:read':         ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server'],
-  'hearing:create':       ['admin', 'lawyer', 'secretary'],
-  'client:read':          ['admin', 'lawyer', 'paralegal', 'secretary', 'finance'],
-  'client:create':        ['admin', 'lawyer', 'secretary'],
-  'analytics:read':       ['admin', 'lawyer'],
-  'team:read':            ['admin', 'lawyer'],
-  'team:manage':          ['admin', 'lawyer'],
-  'profile:read_all':     ['admin', 'lawyer'],
-  'profile:read_own':     ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance', 'client'],
-  'profile:update_own':   ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance', 'client'],
-  'profile:manage':       ['admin', 'lawyer'],
-  'archive:read':         ['admin', 'lawyer', 'paralegal', 'clerk'],
-};
+export interface User {
+  id: string;
+  tenant_id: string;
+  email: string;
+  full_name?: string;
+  role: Role;
+  avatar_url?: string;
+  permissions?: string[];
+}
 
-export function can(role: Role | undefined, permission: string): boolean {
-  if (!role) return false;
-  const normalizedRole = role.toLowerCase() as Role;
-  return PERMISSIONS[permission]?.includes(normalizedRole) ?? false;
+export function can(user: User | null | undefined, permission: string): boolean {
+  if (!user?.permissions) return false;
+  return user.permissions.includes(permission);
 }
 
 export const ROLE_META: Record<Role, { label: string; color: string; description: string }> = {
@@ -65,15 +43,6 @@ export const ROLE_META: Record<Role, { label: string; color: string; description
   finance:        { label: 'Finance Officer',color: 'bg-teal-600 text-white',        description: 'Billing and invoicing' },
   client:         { label: 'Client',         color: 'bg-slate-500 text-white',       description: 'External access to case progress' },
 };
-
-export interface User {
-  id: string;
-  tenant_id: string;
-  email: string;
-  full_name?: string;
-  role: Role;
-  avatar_url?: string;
-}
 
 export interface Tenant {
   id: string;
