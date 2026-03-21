@@ -21,20 +21,18 @@ export class ArchivesResolver {
 
   @Query(() => [Archive])
   @RequirePermission('archive:read')
-  archivedCases(@CurrentUser() user: User) {
-    return this.archivesService.getArchivedCases(user.tenant_id);
+  archivedCases(
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @CurrentUser() user: User
+  ) {
+    return this.archivesService.getArchivedCases(user.tenant_id, limit, offset);
   }
 
   @Mutation(() => Archive)
   @RequirePermission('case:archive')
   archiveCase(@Args('input') input: ArchiveCaseInput, @CurrentUser() user: User) {
     return this.archivesService.archiveCase(input, user.tenant_id, user.id);
-  }
-
-  @ResolveField(() => Case, { nullable: true })
-  async case(@Parent() archive: Archive) {
-    if (archive.entity_type !== 'case') return null;
-    return this.casesService.getCase(archive.entity_id, archive.tenant_id);
   }
 
   @ResolveField(() => String)
