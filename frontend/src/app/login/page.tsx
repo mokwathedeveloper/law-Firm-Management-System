@@ -1,49 +1,90 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Scale } from 'lucide-react';
+import { Scale, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword(form);
-    if (error) { toast.error(error.message); setLoading(false); return; }
-    window.location.href = '/dashboard';
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+    } else {
+      toast.success('Access granted. Welcome back.');
+      // Use window.location for a hard refresh to clear any stale state
+      window.location.href = '/dashboard';
+    }
   };
 
   return (
-    <div className="min-h-screen bg-primary flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="flex items-center gap-2.5 justify-center mb-8">
-          <Scale className="text-accent" size={24} />
-          <span className="text-white font-semibold text-lg">LexDesk</span>
+    <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] p-4 font-sans antialiased">
+      <div className="w-full max-w-[440px] space-y-8">
+        <div className="text-center space-y-3">
+          <div className="w-14 h-14 bg-slate-900 rounded-2xl flex items-center justify-center mx-auto shadow-xl shadow-slate-200 ring-4 ring-white">
+            <Scale className="text-accent" size={28} />
+          </div>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Firm Gateway</h1>
+          <p className="text-slate-500 font-medium">Enterprise Law Management System</p>
         </div>
-        <div className="bg-white rounded-xl p-8 shadow-command">
-          <h1 className="text-lg font-semibold text-primary mb-1">Welcome back</h1>
-          <p className="text-sm text-slate-500 mb-6">Sign in to your workspace</p>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-medium text-slate-600 block mb-1">Email</label>
-              <input type="email" required value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} className="input" placeholder="you@lawfirm.com" />
+
+        <div className="bg-white p-8 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-accent" />
+          
+          <form onSubmit={handleLogin} className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Work Email</Label>
+              <Input
+                id="email"
+                type="email"
+                required
+                className="h-12 rounded-xl bg-slate-50/50 border-slate-200 focus:bg-white transition-all px-4"
+                placeholder="name@firm.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
-            <div>
-              <label className="text-xs font-medium text-slate-600 block mb-1">Password</label>
-              <input type="password" required value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} className="input" placeholder="••••••••" />
+            <div className="space-y-2">
+              <div className="flex justify-between items-center px-1">
+                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Security Key</Label>
+                <button type="button" className="text-[10px] font-bold text-accent uppercase tracking-wider hover:underline">Forgot?</button>
+              </div>
+              <Input
+                id="password"
+                type="password"
+                required
+                className="h-12 rounded-xl bg-slate-50/50 border-slate-200 focus:bg-white transition-all px-4"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full justify-center">
-              {loading ? 'Signing in…' : 'Sign In'}
-            </button>
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 bg-slate-900 text-white rounded-xl font-bold shadow-lg shadow-slate-200 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm uppercase tracking-widest"
+            >
+              {loading ? <Loader2 className="animate-spin" size={20} /> : 'Authenticate'}
+            </Button>
           </form>
-          <p className="text-xs text-slate-400 text-center mt-4">
-            No account? <Link href="/register" className="text-accent hover:underline">Create one</Link>
+        </div>
+
+        <div className="text-center">
+          <p className="text-xs text-slate-400 font-medium px-8">
+            Access is restricted to authorized legal personnel only. 
+            Unauthorized access attempts are logged and monitored.
           </p>
         </div>
       </div>
