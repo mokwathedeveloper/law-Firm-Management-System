@@ -6,9 +6,18 @@ const httpLink = createHttpLink({
   uri: process.env.NEXT_PUBLIC_GRAPHQL_URL,
 });
 
+let sessionPromise: Promise<{ data: { session: any } }> | null = null;
+
 const authLink = setContext(async (_, { headers }) => {
   try {
-    const { data } = await supabase.auth.getSession();
+    if (!sessionPromise) {
+      sessionPromise = supabase.auth.getSession();
+      // Clear promise after 1 second to allow fresh checks for subsequent batches
+      // while still batching near-simultaneous requests
+      setTimeout(() => { sessionPromise = null; }, 1000);
+    }
+    
+    const { data } = await sessionPromise;
     const token = data?.session?.access_token;
     
     return {
@@ -19,6 +28,7 @@ const authLink = setContext(async (_, { headers }) => {
     };
   } catch (error) {
     console.error('Apollo Auth Link Error:', error);
+    sessionPromise = null;
     return {
       headers: {
         ...headers,
