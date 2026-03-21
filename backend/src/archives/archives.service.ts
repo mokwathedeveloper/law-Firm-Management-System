@@ -30,13 +30,14 @@ export class ArchivesService {
     return data;
   }
 
-  async getArchivedCases(tenantId: string) {
+  async getArchivedCases(tenantId: string, limit: number = 50, offset: number = 0) {
     const { data, error } = await this.supabase
       .from('archives')
-      .select('*')
+      .select('id, entity_type, entity_id, archived_by, reason, created_at, case:cases(id, case_number, title, status, priority, opened_at)')
       .eq('tenant_id', tenantId)
       .eq('entity_type', 'case')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
     if (error) throw new BadRequestException(error.message);
     return data;
   }
