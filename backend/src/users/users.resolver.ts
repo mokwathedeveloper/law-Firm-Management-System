@@ -1,4 +1,4 @@
-import { Resolver, Query, Mutation, Args } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Args, ResolveField, Parent } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { GqlAuthGuard } from '../common/guards/gql-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -7,11 +7,20 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
 import { UserEntity } from './user.entity';
 import { UpdateProfileInput, UpdateUserRoleInput } from './users.dto';
+import { PERMISSIONS, Role } from '../common/roles';
 
 @Resolver(() => UserEntity)
 @UseGuards(GqlAuthGuard, RolesGuard)
 export class UsersResolver {
   constructor(private users: UsersService) {}
+
+  @ResolveField(() => [String])
+  permissions(@Parent() user: UserEntity): string[] {
+    const role = user.role as Role;
+    return Object.entries(PERMISSIONS)
+      .filter(([_, roles]) => (roles as readonly string[]).includes(role))
+      .map(([permission]) => permission);
+  }
 
   /** Any authenticated user can fetch their own profile */
   @Query(() => UserEntity)
