@@ -4,11 +4,12 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   LayoutDashboard, Briefcase, Users, CheckSquare, Calendar,
-  FileText, Archive, UsersRound, BarChart3, Settings, Scale, ChevronLeft, LogOut, X
+  FileText, Archive, UsersRound, BarChart3, Settings, Scale, ChevronLeft, LogOut, X, Building2, History, ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useSidebar } from '@/hooks/useSidebar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const NAV = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -18,6 +19,7 @@ const NAV = [
   { href: '/tasks', icon: CheckSquare, label: 'Tasks', permission: 'task:read' },
   { href: '/calendar', icon: Calendar, label: 'Calendar', permission: 'hearing:read' },
   { href: '/documents', icon: FileText, label: 'Documents', permission: 'document:read' },
+  { href: '/activities', icon: History, label: 'Audit Trail', permission: 'analytics:read' },
   { href: '/archive', icon: Archive, label: 'Archive', permission: 'archive:read' },
   { href: '/team', icon: UsersRound, label: 'Team', permission: 'team:read' },
   { href: '/reports', icon: BarChart3, label: 'Reports', permission: 'analytics:read' },
@@ -37,36 +39,33 @@ export function Sidebar() {
     setMobileOpen(false);
   }, [pathname, setMobileOpen]);
 
-  const canManageTenants = !loading && can('tenant:read');
+  const initials = user?.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
 
   const sidebarContent = (
     <>
       {/* Logo Area */}
-      <div className="flex items-center justify-between px-6 h-16 border-b border-white/5 bg-slate-950/20">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center shrink-0 shadow-lg shadow-accent/20 transition-transform hover:scale-105 cursor-pointer">
-            <Scale className="text-primary-foreground" size={18} />
+      <div className="flex items-center justify-between px-6 h-20 border-b border-white/[0.03] bg-slate-950/20">
+        <Link href="/dashboard" className="flex items-center gap-3 group">
+          <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center shrink-0 shadow-lg shadow-accent/20 transition-all group-hover:scale-110 group-hover:rotate-3 cursor-pointer">
+            <Scale className="text-slate-900" size={20} />
           </div>
           {(!collapsed || mobileOpen) && (
-            <div className="min-w-0 animate-in fade-in slide-in-from-left-2 duration-300">
-              <span className="text-white font-bold text-base tracking-tight block leading-tight">LexDesk</span>
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-tight">Law Management</span>
+            <div className="min-w-0 animate-in fade-in slide-in-from-left-2 duration-500">
+              <span className="text-white font-black text-lg tracking-tighter block leading-none">LexDesk<span className="text-accent">.</span></span>
+              <span className="text-[9px] text-slate-500 font-black uppercase tracking-[0.2em] leading-tight mt-1 block">Firm OS</span>
             </div>
           )}
-        </div>
+        </Link>
         {mobileOpen && (
-          <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
+          <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-white transition-colors">
             <X size={20} />
           </button>
         )}
       </div>
 
-      {/* Navigation - Renders Immediately */}
-      <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto custom-scrollbar select-none">
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-8 space-y-1.5 overflow-y-auto custom-scrollbar select-none">
         {NAV.map(({ href, icon: Icon, label, permission }) => {
-          // 1. If we are still loading the initial profile, show everything to prevent UI flicker
-          // 2. Once loaded, if user is super_admin, they see everything
-          // 3. Otherwise, check specific permissions
           const isSuperAdmin = user?.role === 'super_admin';
           const hasAccess = !permission || isSuperAdmin || can(permission);
           
@@ -76,76 +75,84 @@ export function Sidebar() {
           return (
             <Link key={href} href={href}
               className={cn(
-                'sidebar-item group relative h-11 px-3 flex items-center gap-3 rounded-lg transition-all duration-200',
+                'sidebar-item group relative h-11 px-3 flex items-center gap-3 rounded-xl transition-all duration-300',
                 active 
-                  ? 'bg-accent/20 text-accent font-semibold shadow-[inset_0_0_0_1px_rgba(201,162,39,0.3)]' 
-                  : 'text-slate-400 hover:text-white hover:bg-white/5',
+                  ? 'bg-white/5 text-white font-bold shadow-sm' 
+                  : 'text-slate-500 hover:text-slate-200 hover:bg-white/[0.02]',
                 collapsed && !mobileOpen && 'justify-center px-0'
               )}
               title={collapsed && !mobileOpen ? label : undefined}
             >
-              <Icon size={19} className={cn('shrink-0 transition-all group-hover:scale-110', active && 'text-accent')} />
-              {(!collapsed || mobileOpen) && <span className="text-sm tracking-wide">{label}</span>}
+              <Icon size={19} className={cn('shrink-0 transition-all duration-300 group-hover:scale-110', active ? 'text-accent shadow-accent/20' : 'opacity-70')} />
+              {(!collapsed || mobileOpen) && (
+                <span className="text-[13px] tracking-tight flex-1">{label}</span>
+              )}
               {active && (!collapsed || mobileOpen) && (
-                <div className="absolute left-0 w-1 h-5 bg-accent rounded-r-full shadow-[0_0_10px_rgba(201,162,39,0.5)]" />
+                <div className="w-1 h-1 rounded-full bg-accent animate-pulse shadow-[0_0_8px_rgba(201,162,39,0.8)]" />
+              )}
+              {active && collapsed && !mobileOpen && (
+                <div className="absolute right-0 w-1 h-6 bg-accent rounded-l-full" />
               )}
             </Link>
           );
         })}
-
-        {canManageTenants && (
-          <div className="pt-4 mt-4 border-t border-white/5 space-y-1">
-            {(!collapsed || mobileOpen) && <p className="px-3 mb-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Platform</p>}
-            <Link href="/admin/tenants"
-              className={cn(
-                'sidebar-item group h-11 px-3 flex items-center gap-3 rounded-lg transition-all duration-200',
-                pathname === '/admin/tenants' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-white/5',
-                collapsed && !mobileOpen && 'justify-center px-0'
-              )}
-              title={collapsed && !mobileOpen ? 'Firm Management' : undefined}
-            >
-              <BarChart3 size={19} className="shrink-0 text-accent" />
-              {(!collapsed || mobileOpen) && <span className="text-sm font-semibold tracking-wide">Firm Management</span>}
-            </Link>
-          </div>
-        )}
       </nav>
 
-      {/* Footer Area */}
-      <div className="px-2 pb-4 space-y-1 border-t border-white/5 pt-3 bg-slate-950/10">
-        <Link href="/settings"
-          className={cn(
-            'sidebar-item group relative h-10 px-3 flex items-center gap-3 rounded-lg transition-all duration-200',
-            pathname === '/settings' ? 'bg-accent/10 text-accent font-semibold' : 'text-slate-400 hover:text-white hover:bg-white/5',
-            collapsed && !mobileOpen && 'justify-center px-0'
+      {/* Footer Area with Identity */}
+      <div className="px-3 pb-6 pt-4 border-t border-white/[0.03] space-y-4 bg-slate-950/10">
+        <div className={cn(
+          "flex items-center gap-3 p-2 rounded-2xl transition-all duration-300",
+          collapsed && !mobileOpen ? "justify-center" : "bg-white/[0.03] border border-white/[0.02]"
+        )}>
+          <Avatar className="h-9 w-9 rounded-xl border border-white/10 shrink-0">
+            <AvatarImage src={user?.avatar_url} className="rounded-xl" />
+            <AvatarFallback className="bg-slate-800 text-accent text-[10px] font-black rounded-xl">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          {(!collapsed || mobileOpen) && (
+            <div className="min-w-0 flex-1 pr-2">
+              <p className="text-[11px] font-black text-white truncate leading-none uppercase tracking-tighter">{user?.full_name || 'Counsel'}</p>
+              <p className="text-[9px] text-slate-500 font-bold truncate mt-1 uppercase tracking-widest">{user?.role?.replace('_', ' ')}</p>
+            </div>
           )}
-        >
-          <Settings size={18} className="shrink-0 group-hover:rotate-45 transition-transform" />
-          {(!collapsed || mobileOpen) && <span className="text-sm">Settings</span>}
-        </Link>
-        
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            'sidebar-item group relative h-10 px-3 flex items-center gap-3 rounded-lg transition-all w-full text-slate-400 hover:text-white hover:bg-white/5 hidden lg:flex',
-            collapsed && 'justify-center px-0'
-          )}
-        >
-          <ChevronLeft size={18} className={cn('shrink-0 transition-transform duration-300', collapsed && 'rotate-180')} />
-          {!collapsed && <span className="text-sm">Collapse Sidebar</span>}
-        </button>
+        </div>
 
-        <button
-          onClick={signOut}
-          className={cn(
-            'sidebar-item group relative h-10 px-3 flex items-center gap-3 rounded-lg transition-all w-full text-slate-400 hover:text-red-400 hover:bg-red-500/10 mt-1',
-            collapsed && !mobileOpen && 'justify-center px-0'
-          )}
-          title={collapsed && !mobileOpen ? 'Sign out' : undefined}
-        >
-          <LogOut size={18} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
-          {(!collapsed || mobileOpen) && <span className="text-sm font-medium">Sign out</span>}
-        </button>
+        <div className="space-y-1">
+          <Link href="/settings"
+            className={cn(
+              'group relative h-10 px-3 flex items-center gap-3 rounded-xl transition-all duration-300',
+              pathname === '/settings' ? 'bg-accent/10 text-accent font-bold' : 'text-slate-500 hover:text-white hover:bg-white/5',
+              collapsed && !mobileOpen && 'justify-center px-0'
+            )}
+          >
+            <Settings size={18} className="shrink-0 group-hover:rotate-90 transition-transform duration-500" />
+            {(!collapsed || mobileOpen) && <span className="text-[12px] font-bold">Preferences</span>}
+          </Link>
+          
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className={cn(
+              'group relative h-10 px-3 flex items-center gap-3 rounded-xl transition-all w-full text-slate-500 hover:text-white hover:bg-white/5 hidden lg:flex',
+              collapsed && 'justify-center px-0'
+            )}
+          >
+            <ChevronLeft size={18} className={cn('shrink-0 transition-transform duration-500', collapsed && 'rotate-180')} />
+            {!collapsed && <span className="text-[12px] font-bold">Minimize Navigation</span>}
+          </button>
+
+          <button
+            onClick={signOut}
+            className={cn(
+              'group relative h-10 px-3 flex items-center gap-3 rounded-xl transition-all w-full text-slate-500 hover:text-red-400 hover:bg-red-500/5',
+              collapsed && !mobileOpen && 'justify-center px-0'
+            )}
+            title={collapsed && !mobileOpen ? 'Sign out' : undefined}
+          >
+            <LogOut size={18} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            {(!collapsed || mobileOpen) && <span className="text-[12px] font-bold">Terminate Session</span>}
+          </button>
+        </div>
       </div>
     </>
   );
@@ -161,8 +168,8 @@ export function Sidebar() {
       {/* Desktop Sidebar */}
       <aside 
         className={cn(
-          'hidden lg:flex flex-col bg-primary border-r border-white/5 transition-all duration-300 ease-in-out shrink-0 h-screen sticky top-0 z-40 shadow-2xl overflow-hidden',
-          collapsed ? 'w-[70px]' : 'w-[260px]'
+          'hidden lg:flex flex-col bg-slate-900 border-r border-white/[0.02] transition-all duration-500 ease-in-out shrink-0 h-screen sticky top-0 z-40 shadow-2xl overflow-hidden',
+          collapsed ? 'w-[80px]' : 'w-[280px]'
         )}
       >
         {sidebarContent}
@@ -171,7 +178,7 @@ export function Sidebar() {
       {/* Mobile Sidebar Overlay */}
       {mobileOpen && (
         <div 
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[50] lg:hidden animate-in fade-in duration-300"
+          className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[50] lg:hidden animate-in fade-in duration-500"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -179,7 +186,7 @@ export function Sidebar() {
       {/* Mobile Sidebar Drawer */}
       <aside 
         className={cn(
-          'fixed inset-y-0 left-0 w-[280px] bg-primary z-[60] lg:hidden transition-transform duration-300 ease-in-out flex flex-col shadow-2xl',
+          'fixed inset-y-0 left-0 w-[300px] bg-slate-900 z-[60] lg:hidden transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) flex flex-col shadow-2xl border-r border-white/5',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
