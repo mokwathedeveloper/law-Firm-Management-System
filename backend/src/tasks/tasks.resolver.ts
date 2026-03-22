@@ -5,6 +5,7 @@ import { Task } from './task.entity';
 import { AssignTaskInput, UpdateTaskStatusInput, UpdateTaskFeedbackInput } from './tasks.dto';
 import { GqlAuthGuard } from '../common/guards/gql-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { NotArchivedGuard } from '../common/guards/not-archived.guard';
 import { RequirePermission } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/user.type';
@@ -32,6 +33,7 @@ export class TasksResolver {
 
   @Mutation(() => Task)
   @RequirePermission('task:create')
+  @UseGuards(NotArchivedGuard)
   async assignTask(@Args('input') input: AssignTaskInput, @CurrentUser() user: User) {
     try {
       return await this.tasksService.assignTask(input, user.tenant_id, user.id);
@@ -44,6 +46,9 @@ export class TasksResolver {
   @RequirePermission('task:update_status')
   async updateTaskStatus(@Args('input') input: UpdateTaskStatusInput, @CurrentUser() user: User) {
     try {
+      // Note: We might want NotArchivedGuard here too, but we need to fetch the task first 
+      // to find its case_id. For now, let's assume the mutation args don't have caseId.
+      // If we want to be strict, we'd need to look up the task's case in the guard.
       return await this.tasksService.updateTaskStatus(input, user.tenant_id, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to update task');
