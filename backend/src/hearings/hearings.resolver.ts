@@ -17,22 +17,41 @@ export class HearingsResolver {
 
   @Query(() => [Hearing])
   @RequirePermission('hearing:read')
-  upcomingHearings(@CurrentUser() user: User) {
-    return this.hearingsService.getUpcoming(user.tenant_id);
+  upcomingHearings(
+    @CurrentUser() user: User,
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.hearingsService.getUpcoming(resolvedTenantId, limit, offset);
   }
 
   @Query(() => [Hearing])
   @RequirePermission('hearing:read')
-  caseHearings(@Args('caseId') caseId: string, @CurrentUser() user: User) {
-    return this.hearingsService.getCaseHearings(caseId, user.tenant_id);
+  caseHearings(
+    @Args('caseId') caseId: string, 
+    @CurrentUser() user: User,
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.hearingsService.getCaseHearings(caseId, resolvedTenantId, limit, offset);
   }
 
   @Mutation(() => Hearing)
   @RequirePermission('hearing:create')
   @UseGuards(NotArchivedGuard)
-  async scheduleHearing(@Args('input') input: ScheduleHearingInput, @CurrentUser() user: User) {
+  async scheduleHearing(
+    @Args('input') input: ScheduleHearingInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    if (!resolvedTenantId) throw new BadRequestException('super_admin must provide a tenantId context to schedule hearings');
     try {
-      return await this.hearingsService.scheduleHearing(input, user.tenant_id, user.id);
+      return await this.hearingsService.scheduleHearing(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to schedule hearing');
     }

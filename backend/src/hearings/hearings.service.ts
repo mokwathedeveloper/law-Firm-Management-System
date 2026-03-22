@@ -11,24 +11,28 @@ export class HearingsService {
     private activities: ActivitiesService,
   ) {}
 
-  async getUpcoming(tenantId: string) {
-    const { data, error } = await this.supabase
+  async getUpcoming(tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('hearings')
-      .select('id, case_id, title, court, scheduled_at, status, created_at, case:cases(title, case_number)')
-      .eq('tenant_id', tenantId)
+      .select('id, tenant_id, case_id, title, court, scheduled_at, status, created_at')
       .gte('scheduled_at', new Date().toISOString())
-      .order('scheduled_at', { ascending: true });
+      .order('scheduled_at', { ascending: true })
+      .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  async getCaseHearings(caseId: string, tenantId: string) {
-    const { data, error } = await this.supabase
+  async getCaseHearings(caseId: string, tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('hearings')
-      .select('id, case_id, title, court, scheduled_at, status, created_at')
+      .select('id, tenant_id, case_id, title, court, scheduled_at, status, created_at')
       .eq('case_id', caseId)
-      .eq('tenant_id', tenantId)
-      .order('scheduled_at', { ascending: true });
+      .order('scheduled_at', { ascending: true })
+      .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
