@@ -15,7 +15,7 @@ export class ArchivesService {
     // Set case status to closed (read-only enforcement via status check)
     const { error: caseError } = await this.supabase
       .from('cases')
-      .update({ status: 'closed', closed_at: new Date().toISOString() })
+      .update({ status: 'CLOSED', closed_at: new Date().toISOString() })
       .eq('id', input.case_id)
       .eq('tenant_id', tenantId);
     if (caseError) throw new BadRequestException(caseError.message);
