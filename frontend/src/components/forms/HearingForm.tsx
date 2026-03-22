@@ -46,11 +46,20 @@ export function HearingForm({ onSuccess, onCancel }: HearingFormProps) {
     if (!formData.case_id || !formData.title || !formData.scheduled_at) {
       return toast.error('Please fill in all required fields.');
     }
+
+    const scheduledDate = new Date(formData.scheduled_at);
+    const now = new Date();
+    
+    // Allow for a 5-minute grace period for clock skew
+    if (scheduledDate.getTime() < now.getTime() - 300000) {
+      return toast.error('Cannot schedule a hearing in the past. Please select a future date and time.');
+    }
+
     await scheduleHearing({
       variables: {
         input: {
           ...formData,
-          scheduled_at: new Date(formData.scheduled_at).toISOString(),
+          scheduled_at: scheduledDate.toISOString(),
         },
       },
     });
