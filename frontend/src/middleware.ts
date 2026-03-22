@@ -5,6 +5,9 @@ const PUBLIC_PATHS = ['/login'];
 // Hardcoded allowed origins — never derived from user input or unvalidated env
 const ALLOWED_ORIGINS = new Set([
   'http://localhost:3000',
+  'http://localhost:3001',
+  'http://localhost:3002',
+  'http://localhost:3003',
   process.env.NEXT_PUBLIC_APP_URL,
 ].filter(Boolean));
 
