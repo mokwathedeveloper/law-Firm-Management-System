@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useState, useRef, ReactNode, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User, Role, can } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -22,6 +22,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const fetchedRef = useRef(false);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -68,20 +69,41 @@ export function UserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    let initialised = false;
+
+    // Guard against React StrictMode double-invoke
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
+
+    // Do an initial session check so loading resolves immediately on mount
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      initialised = true;
+      if (session?.user) {
+        const profile = await fetchProfile();
+        if (mounted) setUser(profile);
+      }
+      if (mounted) setLoading(false);
+    });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
-      
+
       if (event === 'SIGNED_OUT') {
         setUser(null);
         apolloClient.clearStore();
         router.push('/login');
-      } else if (session?.user) {
-        const profile = await fetchProfile();
-        setUser(profile);
-      } else {
-        setUser(null);
+        setLoading(false);
+      } else if (event === 'SIGNED_IN') {
+        // Skip the first SIGNED_IN fired on mount — already handled by getSession() above
+        if (!initialised) return;
+        if (session?.user) {
+          const profile = await fetchProfile();
+          if (mounted) setUser(profile);
+        }
+        if (mounted) setLoading(false);
       }
-      setLoading(false);
+      // TOKEN_REFRESHED: JWT rotated but profile unchanged — no re-fetch needed
     });
 
     return () => {
