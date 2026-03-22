@@ -21,60 +21,60 @@ export const PERMISSIONS = {
 
   // Cases (Full flow: Intake -> Filing -> Hearing -> Judgement)
   'case:read':            ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'case:create':          ['admin', 'lawyer'],
-  'case:update':          ['admin', 'lawyer'],
-  'case:update_status':   ['admin', 'lawyer', 'clerk'], // Clerk updates to 'filing' or 'filed'
-  'case:archive':         ['admin', 'lawyer'],
+  'case:create':          ['super_admin', 'admin', 'lawyer'],
+  'case:update':          ['super_admin', 'admin', 'lawyer'],
+  'case:update_status':   ['super_admin', 'admin', 'lawyer', 'clerk'], 
+  'case:archive':         ['super_admin', 'admin', 'lawyer'],
   'case:delete':          ['super_admin'],
 
   // Tasks (Specific categories: filing, drafting, service, etc.)
   'task:read':            ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'task:create':          ['admin', 'lawyer', 'paralegal'],
-  'task:update_status':   ['admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
-  'task:assign':          ['admin', 'lawyer'],
-  'task:feedback':        ['admin', 'lawyer'],
+  'task:create':          ['super_admin', 'admin', 'lawyer', 'paralegal'],
+  'task:update_status':   ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance'],
+  'task:assign':          ['super_admin', 'admin', 'lawyer'],
+  'task:feedback':        ['super_admin', 'admin', 'lawyer'],
 
   // Documents & Affidavits
   'document:read':        ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server'],
-  'document:upload':      ['admin', 'lawyer', 'paralegal', 'clerk', 'process_server'], 
-  'document:delete':      ['admin', 'lawyer'],
+  'document:upload':      ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'process_server'], 
+  'document:delete':      ['super_admin', 'admin', 'lawyer'],
 
   // Registry / Filing (Clerk Specific)
-  'registry:manage':      ['admin', 'clerk'],
+  'registry:manage':      ['super_admin', 'admin', 'clerk'],
   
   // Service of Process (Process Server Specific)
-  'service:manage':       ['admin', 'lawyer', 'process_server'],
-  'service:upload_proof': ['process_server', 'admin'],
+  'service:manage':       ['super_admin', 'admin', 'lawyer', 'process_server'],
+  'service:upload_proof': ['super_admin', 'process_server', 'admin'],
 
   // Calendar & Hearings (Secretary Specific)
   'hearing:read':         ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server'],
-  'hearing:create':       ['admin', 'lawyer', 'secretary'],
-  'hearing:update':       ['admin', 'lawyer', 'secretary'],
+  'hearing:create':       ['super_admin', 'admin', 'lawyer', 'secretary'],
+  'hearing:update':       ['super_admin', 'admin', 'lawyer', 'secretary'],
 
   // Clients & Communication
-  'client:read':          ['admin', 'lawyer', 'paralegal', 'secretary', 'finance'],
-  'client:create':        ['admin', 'lawyer', 'secretary'],
-  'client:update':        ['admin', 'lawyer', 'secretary'],
+  'client:read':          ['super_admin', 'admin', 'lawyer', 'paralegal', 'secretary', 'finance'],
+  'client:create':        ['super_admin', 'admin', 'lawyer', 'secretary'],
+  'client:update':        ['super_admin', 'admin', 'lawyer', 'secretary'],
 
   // Finance & Billing
-  'finance:read':         ['admin', 'finance'],
-  'finance:manage':       ['admin', 'finance'],
+  'finance:read':         ['super_admin', 'admin', 'finance'],
+  'finance:manage':       ['super_admin', 'admin', 'finance'],
 
   // Analytics & Strategy
-  'analytics:read':       ['admin', 'lawyer'],
+  'analytics:read':       ['super_admin', 'admin', 'lawyer'],
 
   // Team & RBAC
-  'team:read':            ['admin', 'lawyer'],
-  'team:manage':          ['admin'],
+  'team:read':            ['super_admin', 'admin', 'lawyer'],
+  'team:manage':          ['super_admin', 'admin'],
 
   // Profiles
-  'profile:read_all':     ['admin', 'lawyer'],
+  'profile:read_all':     ['super_admin', 'admin', 'lawyer'],
   'profile:read_own':     ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance', 'client'],
   'profile:update_own':   ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk', 'secretary', 'process_server', 'finance', 'client'],
-  'profile:manage':       ['admin'],
+  'profile:manage':       ['super_admin', 'admin'],
 
   // Archive
-  'archive:read':         ['admin', 'lawyer', 'paralegal', 'clerk'],
+  'archive:read':         ['super_admin', 'admin', 'lawyer', 'paralegal', 'clerk'],
 
   // Audit Logs
   'audit:read':           ['super_admin', 'admin'],
