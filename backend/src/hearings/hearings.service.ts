@@ -14,7 +14,7 @@ export class HearingsService {
   async getUpcoming(tenantId: string) {
     const { data, error } = await this.supabase
       .from('hearings')
-      .select('*, cases(title, case_number)')
+      .select('id, case_id, title, court, scheduled_at, status, created_at, case:cases(title, case_number)')
       .eq('tenant_id', tenantId)
       .gte('scheduled_at', new Date().toISOString())
       .order('scheduled_at', { ascending: true });
@@ -22,7 +22,23 @@ export class HearingsService {
     return data;
   }
 
+  async getCaseHearings(caseId: string, tenantId: string) {
+    const { data, error } = await this.supabase
+      .from('hearings')
+      .select('id, case_id, title, court, scheduled_at, status, created_at')
+      .eq('case_id', caseId)
+      .eq('tenant_id', tenantId)
+      .order('scheduled_at', { ascending: true });
+    if (error) throw new BadRequestException(error.message);
+    return data;
+  }
+
   async scheduleHearing(input: ScheduleHearingInput, tenantId: string, userId: string) {
+    // Prevent scheduling in the past
+    if (new Date(input.scheduled_at) < new Date()) {
+      throw new BadRequestException('Cannot schedule a hearing in the past');
+    }
+
     const { data, error } = await this.supabase
       .from('hearings').insert({ ...input, tenant_id: tenantId })
       .select().single();
