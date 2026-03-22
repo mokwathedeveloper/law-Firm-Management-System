@@ -1,10 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ArchivesResolver } from '../../../archives/archives.resolver';
-import { ArchivesService } from '../../../archives/archives.service';
-import { GqlAuthGuard } from '../../../common/guards/gql-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
+import { ArchivesResolver } from '../../archives/archives.resolver';
+import { ArchivesService } from '../../archives/archives.service';
+import { CasesService } from '../../cases/cases.service';
+import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { Reflector } from '@nestjs/core';
-import { USER_ADMIN, USER_PARALEGAL, TENANT_A, MOCK_CASE } from '../../mocks/factories';
+import { USER_ADMIN, USER_PARALEGAL, TENANT_A, MOCK_CASE } from '../mocks/factories';
 import { ForbiddenException } from '@nestjs/common';
 
 const mockArchivesService = {
@@ -31,6 +32,7 @@ describe('ArchivesResolver (integration)', () => {
       providers: [
         ArchivesResolver,
         { provide: ArchivesService, useValue: mockArchivesService },
+        { provide: CasesService, useValue: { getCases: jest.fn() } },
         Reflector,
       ],
     })
@@ -57,8 +59,8 @@ describe('ArchivesResolver (integration)', () => {
   describe('archivedCases query', () => {
     it('returns archived cases for tenant', async () => {
       mockArchivesService.getArchivedCases.mockResolvedValue([MOCK_ARCHIVE]);
-      const result = await resolver.archivedCases(USER_ADMIN);
-      expect(mockArchivesService.getArchivedCases).toHaveBeenCalledWith(TENANT_A);
+      const result = await resolver.archivedCases(50, 0, USER_ADMIN);
+      expect(mockArchivesService.getArchivedCases).toHaveBeenCalledWith(TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
     });
   });
