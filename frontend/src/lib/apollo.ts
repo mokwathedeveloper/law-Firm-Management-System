@@ -1,6 +1,8 @@
 import { ApolloClient, InMemoryCache, createHttpLink, from } from '@apollo/client';
 import { setContext } from '@apollo/client/link/context';
+import { onError } from '@apollo/client/link/error';
 import { supabase } from './supabase';
+import { toast } from 'sonner';
 
 const httpLink = createHttpLink({ 
   uri: process.env.NEXT_PUBLIC_GRAPHQL_URL,
@@ -23,23 +25,39 @@ const authLink = setContext(async (_, { headers }) => {
     return {
       headers: {
         ...headers,
-        Authorization: token ? `Bearer ${token}` : '',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     };
   } catch (error) {
     console.error('Apollo Auth Link Error:', error);
     sessionPromise = null;
-    return {
-      headers: {
-        ...headers,
-        Authorization: '',
-      },
-    };
+    return { headers };
+  }
+});
+
+const errorLink = onError(({ graphQLErrors, networkError }) => {
+  if (graphQLErrors) {
+    graphQLErrors.forEach(({ message, extensions }) => {
+      console.error(`[GraphQL error]: Message: ${message}`);
+      if (extensions?.code === 'UNAUTHENTICATED') {
+        // Handle unauthorized access (e.g., token expired or tenant suspended)
+        toast.error('Session expired or access denied. Please log in again.');
+      } else if (message.includes('ThrottlerException')) {
+        toast.error('You are making too many requests. Please slow down.');
+      }
+    });
+  }
+
+  if (networkError) {
+    console.error(`[Network error]: ${networkError}`);
+    if ('statusCode' in networkError && networkError.statusCode === 429) {
+      toast.error('Rate limit exceeded. Please try again later.');
+    }
   }
 });
 
 export const apolloClient = new ApolloClient({
-  link: from([authLink, httpLink]),
+  link: from([errorLink, authLink, httpLink]),
   cache: new InMemoryCache({
     typePolicies: {
       Query: {
@@ -53,8 +71,8 @@ export const apolloClient = new ApolloClient({
   }),
   defaultOptions: {
     watchQuery: {
-      fetchPolicy: 'cache-first',
-      nextFetchPolicy: 'cache-and-network',
+      fetchPolicy: 'cache-and-network',
+      nextFetchPolicy: 'cache-first',
     },
     query: {
       fetchPolicy: 'cache-first',
