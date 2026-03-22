@@ -6,14 +6,16 @@ import { SUPABASE_CLIENT } from '../database/supabase.module';
 export class AnalyticsService {
   constructor(@Inject(SUPABASE_CLIENT) private supabase: SupabaseClient) {}
 
-  async getDashboardStats(tenantId: string) {
+  async getDashboardStats(tenantId: string | undefined) {
+    const applyTenant = (q: any) => tenantId ? q.eq('tenant_id', tenantId) : q;
+
     const [cases, tasks, hearings, clients, documents, statusCounts] = await Promise.all([
-      this.supabase.from('cases').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'CLOSED'),
-      this.supabase.from('tasks').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'COMPLETED'),
-      this.supabase.from('hearings').select('id', { count: 'exact' }).eq('tenant_id', tenantId).gte('scheduled_at', new Date().toISOString()),
-      this.supabase.from('clients').select('id', { count: 'exact' }).eq('tenant_id', tenantId),
-      this.supabase.from('documents').select('id', { count: 'exact' }).eq('tenant_id', tenantId),
-      this.supabase.rpc('get_case_status_counts', { t_id: tenantId }),
+      applyTenant(this.supabase.from('cases').select('id', { count: 'exact' })).neq('status', 'CLOSED'),
+      applyTenant(this.supabase.from('tasks').select('id', { count: 'exact' })).neq('status', 'COMPLETED'),
+      applyTenant(this.supabase.from('hearings').select('id', { count: 'exact' })).gte('scheduled_at', new Date().toISOString()),
+      applyTenant(this.supabase.from('clients').select('id', { count: 'exact' })),
+      applyTenant(this.supabase.from('documents').select('id', { count: 'exact' })),
+      this.supabase.rpc('get_case_status_counts', { t_id: tenantId ?? null }),
     ]);
 
     return {

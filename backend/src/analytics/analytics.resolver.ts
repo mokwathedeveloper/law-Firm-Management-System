@@ -1,4 +1,4 @@
-import { Resolver, Query } from '@nestjs/graphql';
+import { Resolver, Query, Args } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
 import { DashboardStats } from './analytics.entity';
@@ -11,7 +11,11 @@ export class AnalyticsResolver {
   constructor(private analyticsService: AnalyticsService) {}
 
   @Query(() => DashboardStats)
-  dashboardStats(@CurrentUser() user: any) {
-    return this.analyticsService.getDashboardStats(user.tenant_id);
+  dashboardStats(
+    @CurrentUser() user: any,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.analyticsService.getDashboardStats(resolvedTenantId);
   }
 }
