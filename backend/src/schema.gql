@@ -37,14 +37,16 @@ input AssignTaskInput {
   case_id: String!
   description: String
   due_date: String
-  priority: String
+  priority: CasePriority
   title: String!
   type: TaskType
 }
 
 type Case {
+  assigned_lawyer: UserEntity
   assigned_lawyer_id: String
   case_number: String!
+  client: Client
   client_id: String
   closed_at: String
   court: String
@@ -102,6 +104,18 @@ input CreateClientInput {
   phone: String
 }
 
+input CreateTenantInput {
+  name: String!
+  slug: String!
+}
+
+input CreateUserInput {
+  email: String!
+  full_name: String!
+  password: String!
+  role: String!
+}
+
 type DashboardStats {
   activeCases: Int!
   documentsUploaded: Int!
@@ -125,6 +139,7 @@ type Document {
 }
 
 type Hearing {
+  case: Case
   case_id: String!
   court: String
   created_at: String!
@@ -142,6 +157,9 @@ type Mutation {
   assignTask(input: AssignTaskInput!): Task!
   createCase(input: CreateCaseInput!): Case!
   createClient(input: CreateClientInput!): Client!
+  createTenant(input: CreateTenantInput!): Tenant!
+  createUser(input: CreateUserInput!): UserEntity!
+  deleteAccount: Boolean!
   scheduleHearing(input: ScheduleHearingInput!): Hearing!
   updateCaseStatus(input: UpdateCaseStatusInput!): Case!
   updateProfile(input: UpdateProfileInput!): UserEntity!
@@ -156,6 +174,7 @@ type Query {
   case(id: String!): Case!
   caseActivities(caseId: String!): [Activity!]!
   caseDocuments(caseId: String!, limit: Float = 50, offset: Float = 0): [Document!]!
+  caseHearings(caseId: String!): [Hearing!]!
   caseTasks(caseId: String!): [Task!]!
   cases(limit: Float = 50, offset: Float = 0): [Case!]!
   clients: [Client!]!
@@ -196,7 +215,7 @@ type Task {
   due_date: String
   feedback: String
   id: ID!
-  priority: String!
+  priority: CasePriority!
   status: TaskStatus!
   tenant_id: String!
   title: String!
