@@ -6,7 +6,7 @@ import { RequirePermission } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
 import { UserEntity } from './user.entity';
-import { UpdateProfileInput, UpdateUserRoleInput } from './users.dto';
+import { UpdateProfileInput, UpdateUserRoleInput, CreateUserInput } from './users.dto';
 import { PERMISSIONS, Role } from '../common/roles';
 
 @Resolver(() => UserEntity)
@@ -36,6 +36,16 @@ export class UsersResolver {
     return this.users.getTeamMembers(user.tenant_id);
   }
 
+  /** Only admin can create new staff members */
+  @Mutation(() => UserEntity)
+  @RequirePermission('team:manage')
+  createUser(
+    @CurrentUser() user: any,
+    @Args('input') input: CreateUserInput,
+  ): Promise<UserEntity> {
+    return this.users.createUser(input, user.tenant_id);
+  }
+
   /** Any user can update their own name / avatar */
   @Mutation(() => UserEntity)
   @RequirePermission('profile:update_own')
@@ -54,5 +64,12 @@ export class UsersResolver {
     @Args('input') input: UpdateUserRoleInput,
   ): Promise<UserEntity> {
     return this.users.updateUserRole(user.tenant_id, input);
+  }
+
+  /** Any user can delete their own account (Apple App Store Requirement) */
+  @Mutation(() => Boolean)
+  @RequirePermission('profile:update_own')
+  deleteAccount(@CurrentUser() user: any): Promise<boolean> {
+    return this.users.deleteAccount(user.id, user.tenant_id);
   }
 }
