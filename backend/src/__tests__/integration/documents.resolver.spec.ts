@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { DocumentsResolver } from '../../../documents/documents.resolver';
-import { DocumentsService } from '../../../documents/documents.service';
-import { GqlAuthGuard } from '../../../common/guards/gql-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
+import { DocumentsResolver } from '../../documents/documents.resolver';
+import { DocumentsService } from '../../documents/documents.service';
+import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { Reflector } from '@nestjs/core';
-import { MOCK_DOCUMENT, USER_LAWYER, TENANT_A } from '../../mocks/factories';
-import { BadRequestException } from '@nestjs/common';
+import { MOCK_DOCUMENT, USER_LAWYER, TENANT_A } from '../mocks/factories';
+import { ForbiddenException, BadRequestException } from '@nestjs/common';
+
 
 const mockDocumentsService = {
   getCaseDocuments: jest.fn(),
@@ -69,8 +70,8 @@ describe('DocumentsResolver (integration)', () => {
   describe('caseDocuments query', () => {
     it('returns documents scoped to case and tenant', async () => {
       mockDocumentsService.getCaseDocuments.mockResolvedValue([MOCK_DOCUMENT]);
-      const result = await resolver.caseDocuments('case-0001', USER_LAWYER);
-      expect(mockDocumentsService.getCaseDocuments).toHaveBeenCalledWith('case-0001', TENANT_A);
+      const result = await resolver.caseDocuments('case-0001', 50, 0, USER_LAWYER);
+      expect(mockDocumentsService.getCaseDocuments).toHaveBeenCalledWith('case-0001', TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
     });
   });
