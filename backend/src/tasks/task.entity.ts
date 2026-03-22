@@ -1,21 +1,22 @@
 import { ObjectType, Field, ID, registerEnumType } from '@nestjs/graphql';
+import { CasePriority } from '../cases/case.entity';
 
 export enum TaskStatus {
-  TODO = 'todo',
-  IN_PROGRESS = 'in_progress',
-  REVIEW = 'review',
-  COMPLETED = 'completed',
+  TODO = 'TODO',
+  IN_PROGRESS = 'IN_PROGRESS',
+  REVIEW = 'REVIEW',
+  COMPLETED = 'COMPLETED',
 }
 
 registerEnumType(TaskStatus, { name: 'TaskStatus' });
 
 export enum TaskType {
-  FILING = 'filing',
-  DRAFTING = 'drafting',
-  COURT_ATTENDANCE = 'court_attendance',
-  DOCUMENT_SERVICE = 'document_service',
-  CLIENT_MEETING = 'client_meeting',
-  GENERAL = 'general',
+  FILING = 'FILING',
+  DRAFTING = 'DRAFTING',
+  COURT_ATTENDANCE = 'COURT_ATTENDANCE',
+  DOCUMENT_SERVICE = 'DOCUMENT_SERVICE',
+  CLIENT_MEETING = 'CLIENT_MEETING',
+  GENERAL = 'GENERAL',
 }
 
 registerEnumType(TaskType, { name: 'TaskType' });
@@ -30,7 +31,7 @@ export class Task {
   @Field({ nullable: true }) feedback?: string;
   @Field(() => TaskStatus) status: TaskStatus;
   @Field(() => TaskType) type: TaskType;
-  @Field() priority: string;
+  @Field(() => CasePriority) priority: CasePriority;
   @Field({ nullable: true }) assignee_id?: string;
   @Field({ nullable: true }) due_date?: string;
   @Field() created_at: string;
