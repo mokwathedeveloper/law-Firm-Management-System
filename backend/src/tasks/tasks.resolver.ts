@@ -18,25 +18,38 @@ export class TasksResolver {
   @Query(() => [Task])
   @RequirePermission('task:read')
   tasks(
+    @CurrentUser() user: User,
     @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
     @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
-    @CurrentUser() user: User
+    @Args('tenantId', { nullable: true }) tenantId?: string,
   ) {
-    return this.tasksService.getTasks(user.tenant_id, limit, offset);
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.tasksService.getTasks(resolvedTenantId, limit, offset);
   }
 
   @Query(() => [Task])
   @RequirePermission('task:read')
-  caseTasks(@Args('caseId') caseId: string, @CurrentUser() user: User) {
-    return this.tasksService.getCaseTasks(caseId, user.tenant_id);
+  caseTasks(
+    @Args('caseId') caseId: string, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.tasksService.getCaseTasks(caseId, resolvedTenantId);
   }
 
   @Mutation(() => Task)
   @RequirePermission('task:create')
   @UseGuards(NotArchivedGuard)
-  async assignTask(@Args('input') input: AssignTaskInput, @CurrentUser() user: User) {
+  async assignTask(
+    @Args('input') input: AssignTaskInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    if (!resolvedTenantId) throw new BadRequestException('super_admin must provide a tenantId context to assign tasks');
     try {
-      return await this.tasksService.assignTask(input, user.tenant_id, user.id);
+      return await this.tasksService.assignTask(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to assign task');
     }
@@ -44,12 +57,14 @@ export class TasksResolver {
 
   @Mutation(() => Task)
   @RequirePermission('task:update_status')
-  async updateTaskStatus(@Args('input') input: UpdateTaskStatusInput, @CurrentUser() user: User) {
+  async updateTaskStatus(
+    @Args('input') input: UpdateTaskStatusInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
     try {
-      // Note: We might want NotArchivedGuard here too, but we need to fetch the task first 
-      // to find its case_id. For now, let's assume the mutation args don't have caseId.
-      // If we want to be strict, we'd need to look up the task's case in the guard.
-      return await this.tasksService.updateTaskStatus(input, user.tenant_id, user.id);
+      return await this.tasksService.updateTaskStatus(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to update task');
     }
@@ -57,9 +72,14 @@ export class TasksResolver {
 
   @Mutation(() => Task)
   @RequirePermission('task:feedback')
-  async updateTaskFeedback(@Args('input') input: UpdateTaskFeedbackInput, @CurrentUser() user: User) {
+  async updateTaskFeedback(
+    @Args('input') input: UpdateTaskFeedbackInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
     try {
-      return await this.tasksService.updateTaskFeedback(input, user.tenant_id, user.id);
+      return await this.tasksService.updateTaskFeedback(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to add feedback');
     }
