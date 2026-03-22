@@ -29,7 +29,7 @@ export class ActivitiesService {
   async getForCase(caseId: string, tenantId: string) {
     const { data, error } = await this.supabase
       .from('activities')
-      .select('*, users(full_name, avatar_url)')
+      .select('id, action, entity_type, entity_id, created_at, user_id, case_id, users(full_name, avatar_url)')
       .eq('case_id', caseId)
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
@@ -41,7 +41,7 @@ export class ActivitiesService {
   async getRecent(tenantId: string, limit = 10) {
     const { data, error } = await this.supabase
       .from('activities')
-      .select('*, users(full_name, avatar_url)')
+      .select('id, action, entity_type, entity_id, created_at, user_id, case_id, users(full_name, avatar_url)')
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(limit);
