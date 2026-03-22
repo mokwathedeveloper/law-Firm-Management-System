@@ -63,20 +63,22 @@ export class GqlAuthGuard implements CanActivate {
       throw new UnauthorizedException('Database service unreachable. Check your connection.');
     }
 
-    if (!profile.tenant_id) {
+    const isSuperAdmin = profile.role === 'super_admin';
+
+    // Non-super_admin must have a valid tenant assigned
+    if (!isSuperAdmin && !profile.tenant_id) {
       this.logger.warn(`User ${user.id} has no tenant_id assigned`);
       throw new UnauthorizedException('User has no tenant assigned');
     }
 
-    const isSuperAdmin = profile.role === 'super_admin';
     const tenantStatus = profile.tenant?.status;
-
     if (!isSuperAdmin && tenantStatus !== 'active') {
       this.logger.warn(`Access denied for ${user.id} (Firm ${profile.tenant_id}): status is ${tenantStatus}`);
       throw new UnauthorizedException(`Your law firm is currently ${tenantStatus || 'pending admission'}. Please contact the administrator.`);
     }
 
-    const userData = { ...user, ...profile };
+    // super_admin has no tenant context — set tenant_id to undefined explicitly
+    const userData = { ...user, ...profile, tenant_id: isSuperAdmin ? undefined : profile.tenant_id };
     
     // 3. Update Cache
     this.cache.set(token, { data: userData, expiry: Date.now() + this.TTL });
