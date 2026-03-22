@@ -4,7 +4,7 @@ import { ActivitiesService } from './activities.service';
 import { Activity } from './activity.entity';
 import { GqlAuthGuard } from './guards/gql-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
-import { Roles } from './decorators/roles.decorator';
+import { RequirePermission } from './decorators/roles.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { User } from '../users/user.type';
 
@@ -16,14 +16,24 @@ export class ActivitiesResolver {
   ) {}
 
   @Query(() => [Activity])
-  @Roles('admin', 'lawyer', 'paralegal')
-  caseActivities(@Args('caseId') caseId: string, @CurrentUser() user: User) {
-    return this.activitiesService.getForCase(caseId, user.tenant_id);
+  @RequirePermission('audit:read')
+  caseActivities(
+    @Args('caseId') caseId: string, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.activitiesService.getForCase(caseId, resolvedTenantId);
   }
 
   @Query(() => [Activity])
-  @Roles('admin', 'lawyer', 'paralegal')
-  recentActivities(@Args('limit', { defaultValue: 10 }) limit: number, @CurrentUser() user: User) {
-    return this.activitiesService.getRecent(user.tenant_id, limit);
+  @RequirePermission('audit:read')
+  recentActivities(
+    @CurrentUser() user: User,
+    @Args('limit', { defaultValue: 10, nullable: true }) limit: number, 
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.activitiesService.getRecent(resolvedTenantId, limit);
   }
 }
