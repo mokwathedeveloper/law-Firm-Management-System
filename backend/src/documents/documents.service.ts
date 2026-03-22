@@ -6,6 +6,9 @@ import { UploadDocumentInput } from './documents.dto';
 
 @Injectable()
 export class DocumentsService {
+  private readonly MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+  private readonly ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.doc', '.jpg', '.jpeg', '.png'];
+
   constructor(
     @Inject(SUPABASE_CLIENT) private supabase: SupabaseClient,
     private activities: ActivitiesService,
@@ -33,7 +36,18 @@ export class DocumentsService {
   }
 
   async uploadDocument(input: UploadDocumentInput, tenantId: string, userId: string) {
-    // Validate storage path starts with caseId to match RLS requirements
+    // 1. Validate File Size (if provided)
+    if (input.size_bytes && input.size_bytes > this.MAX_FILE_SIZE) {
+      throw new BadRequestException(`File size exceeds the 20MB limit. (Got: ${(input.size_bytes / (1024 * 1024)).toFixed(2)}MB)`);
+    }
+
+    // 2. Validate File Extension
+    const ext = input.name.toLowerCase().substring(input.name.lastIndexOf('.'));
+    if (!this.ALLOWED_EXTENSIONS.includes(ext)) {
+      throw new BadRequestException(`File type ${ext} is not allowed. Supported: ${this.ALLOWED_EXTENSIONS.join(', ')}`);
+    }
+
+    // 3. Validate storage path starts with caseId to match RLS requirements
     if (!input.storage_path.startsWith(`${input.case_id}/`)) {
       throw new BadRequestException('Invalid storage path. Must start with case ID.');
     }
