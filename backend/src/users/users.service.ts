@@ -37,23 +37,25 @@ export class UsersService {
     return this.getProfile(user.id, tenantId);
   }
 
-  async getTeamMembers(tenantId: string) {
-    const { data, error } = await this.supabase
+  async getTeamMembers(tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('users')
       .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
-      .eq('tenant_id', tenantId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true })
+      .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new Error('Failed to fetch team members');
     return data;
   }
 
-  async getProfile(userId: string, tenantId: string) {
-    const { data, error } = await this.supabase
+  async getProfile(userId: string, tenantId?: string) {
+    const query = this.supabase
       .from('users')
       .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
-      .eq('id', userId)
-      .eq('tenant_id', tenantId)
-      .single();
+      .eq('id', userId);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query.single();
     if (error || !data) throw new NotFoundException('User not found');
     return data;
   }

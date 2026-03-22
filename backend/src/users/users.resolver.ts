@@ -32,8 +32,14 @@ export class UsersResolver {
   /** admin + lawyer can list all team members */
   @Query(() => [UserEntity])
   @RequirePermission('profile:read_all')
-  teamMembers(@CurrentUser() user: any): Promise<UserEntity[]> {
-    return this.users.getTeamMembers(user.tenant_id);
+  teamMembers(
+    @CurrentUser() user: any,
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ): Promise<UserEntity[]> {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.users.getTeamMembers(resolvedTenantId, limit, offset);
   }
 
   /** Only admin can create new staff members */
