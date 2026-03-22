@@ -4,6 +4,8 @@ import { SUPABASE_CLIENT } from '../database/supabase.module';
 import { ActivitiesService } from '../common/activities.service';
 import { CreateClientInput } from './clients.dto';
 
+const CLIENT_COLUMNS = 'id, tenant_id, full_name, email, phone, company, notes, created_at';
+
 @Injectable()
 export class ClientsService {
   constructor(
@@ -11,16 +13,22 @@ export class ClientsService {
     private activities: ActivitiesService,
   ) {}
 
-  async getClients(tenantId: string) {
-    const { data, error } = await this.supabase
-      .from('clients').select('*').eq('tenant_id', tenantId).order('full_name');
+  async getClients(tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
+      .from('clients').select(CLIENT_COLUMNS)
+      .order('full_name')
+      .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  async getClient(id: string, tenantId: string) {
-    const { data, error } = await this.supabase
-      .from('clients').select('*').eq('id', id).eq('tenant_id', tenantId).single();
+  async getClient(id: string, tenantId: string | undefined) {
+    const query = this.supabase
+      .from('clients').select(CLIENT_COLUMNS).eq('id', id);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query.single();
     if (error) throw new BadRequestException(error.message);
     return data;
   }
