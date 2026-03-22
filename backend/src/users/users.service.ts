@@ -1,12 +1,41 @@
-import { Injectable, Inject, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { SUPABASE_CLIENT } from '../database/supabase.module';
+import { SUPABASE_CLIENT, SUPABASE_ADMIN } from '../database/supabase.module';
 import { ALL_ROLES } from '../common/roles';
-import { UpdateProfileInput, UpdateUserRoleInput } from './users.dto';
+import { CreateUserInput, UpdateProfileInput, UpdateUserRoleInput } from './users.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(@Inject(SUPABASE_CLIENT) private supabase: SupabaseClient) {}
+  constructor(
+    @Inject(SUPABASE_CLIENT) private supabase: SupabaseClient,
+    @Inject(SUPABASE_ADMIN) private supabaseAdmin: SupabaseClient,
+  ) {}
+
+  async createUser(input: CreateUserInput, tenantId: string) {
+    if (!(ALL_ROLES as readonly string[]).includes(input.role)) {
+      throw new ForbiddenException(`Invalid role: ${input.role}`);
+    }
+
+    // 1. Create user in Supabase Auth via Admin API
+    const { data: { user }, error } = await this.supabaseAdmin.auth.admin.createUser({
+      email: input.email,
+      password: input.password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: input.full_name,
+        tenant_id: tenantId,
+        role: input.role,
+      }
+    });
+
+    if (error || !user) {
+      throw new BadRequestException(error?.message || 'Failed to create user');
+    }
+
+    // 2. Profile is automatically created by DB trigger 'handle_new_user'
+    // but we return the newly created profile
+    return this.getProfile(user.id, tenantId);
+  }
 
   async getTeamMembers(tenantId: string) {
     const { data, error } = await this.supabase
@@ -54,5 +83,23 @@ export class UsersService {
       .single();
     if (error || !data) throw new NotFoundException('User not found in this tenant');
     return data;
+  }
+
+  /**
+   * Permanently delete a user account and all associated profile data.
+   * Leverages Supabase Admin API for auth.users deletion.
+   */
+  async deleteAccount(userId: string, tenantId: string) {
+    // 1. Verify existence in this tenant before allowing admin delete
+    await this.getProfile(userId, tenantId);
+
+    // 2. Delete from Supabase Auth (cascades to public.users via DB FK)
+    const { error } = await this.supabaseAdmin.auth.admin.deleteUser(userId);
+    
+    if (error) {
+      throw new BadRequestException(`Failed to delete account: ${error.message}`);
+    }
+
+    return true;
   }
 }
