@@ -8,8 +8,8 @@ export class AnalyticsService {
 
   async getDashboardStats(tenantId: string) {
     const [cases, tasks, hearings, clients, documents, statusCounts] = await Promise.all([
-      this.supabase.from('cases').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'closed'),
-      this.supabase.from('tasks').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'completed'),
+      this.supabase.from('cases').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'CLOSED'),
+      this.supabase.from('tasks').select('id', { count: 'exact' }).eq('tenant_id', tenantId).neq('status', 'COMPLETED'),
       this.supabase.from('hearings').select('id', { count: 'exact' }).eq('tenant_id', tenantId).gte('scheduled_at', new Date().toISOString()),
       this.supabase.from('clients').select('id', { count: 'exact' }).eq('tenant_id', tenantId),
       this.supabase.from('documents').select('id', { count: 'exact' }).eq('tenant_id', tenantId),
