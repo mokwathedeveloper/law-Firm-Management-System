@@ -14,23 +14,27 @@ export class DocumentsService {
     private activities: ActivitiesService,
   ) {}
 
-  async getCaseDocuments(caseId: string, tenantId: string, limit: number = 50, offset: number = 0) {
-    const { data, error } = await this.supabase
+  async getCaseDocuments(caseId: string, tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('documents')
       .select('id, case_id, name, type, storage_path, size_bytes, uploaded_by, created_at')
-      .eq('case_id', caseId).eq('tenant_id', tenantId)
+      .eq('case_id', caseId)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  async getTenantDocuments(tenantId: string) {
-    const { data, error } = await this.supabase
+  async getTenantDocuments(tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('documents')
-      .select('id, name, type, storage_path, size_bytes, uploaded_by, created_at, case:cases(case_number, title)')
-      .eq('tenant_id', tenantId)
-      .order('created_at', { ascending: false });
+      .select('id, name, type, storage_path, size_bytes, uploaded_by, created_at, case_id, case:cases(case_number, title)')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
@@ -61,10 +65,12 @@ export class DocumentsService {
     return data;
   }
 
-  async getSignedUrl(documentId: string, tenantId: string) {
-    const { data: doc, error: docError } = await this.supabase
+  async getSignedUrl(documentId: string, tenantId: string | undefined) {
+    const query = this.supabase
       .from('documents').select('storage_path')
-      .eq('id', documentId).eq('tenant_id', tenantId).single();
+      .eq('id', documentId);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data: doc, error: docError } = await query.single();
     if (docError || !doc) throw new BadRequestException('Document not found');
 
     const { data, error } = await this.supabase.storage

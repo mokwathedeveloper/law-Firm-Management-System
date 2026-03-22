@@ -19,25 +19,39 @@ export class DocumentsResolver {
   @RequirePermission('document:read')
   caseDocuments(
     @Args('caseId') caseId: string,
+    @CurrentUser() user: User,
     @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
     @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
-    @CurrentUser() user: User
+    @Args('tenantId', { nullable: true }) tenantId?: string,
   ) {
-    return this.documentsService.getCaseDocuments(caseId, user.tenant_id, limit, offset);
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.documentsService.getCaseDocuments(caseId, resolvedTenantId, limit, offset);
   }
 
   @Query(() => [Document])
   @RequirePermission('document:read')
-  tenantDocuments(@CurrentUser() user: User) {
-    return this.documentsService.getTenantDocuments(user.tenant_id);
+  tenantDocuments(
+    @CurrentUser() user: User,
+    @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
+    @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.documentsService.getTenantDocuments(resolvedTenantId, limit, offset);
   }
 
   @Mutation(() => Document)
   @RequirePermission('document:upload')
   @UseGuards(NotArchivedGuard)
-  async uploadDocument(@Args('input') input: UploadDocumentInput, @CurrentUser() user: User) {
+  async uploadDocument(
+    @Args('input') input: UploadDocumentInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    if (!resolvedTenantId) throw new BadRequestException('super_admin must provide a tenantId context to upload documents');
     try {
-      return await this.documentsService.uploadDocument(input, user.tenant_id, user.id);
+      return await this.documentsService.uploadDocument(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to upload document');
     }
@@ -45,9 +59,14 @@ export class DocumentsResolver {
 
   @Query(() => SignedUrl)
   @RequirePermission('document:read')
-  async documentSignedUrl(@Args('documentId') documentId: string, @CurrentUser() user: User) {
+  async documentSignedUrl(
+    @Args('documentId') documentId: string, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
     try {
-      return await this.documentsService.getSignedUrl(documentId, user.tenant_id);
+      return await this.documentsService.getSignedUrl(documentId, resolvedTenantId);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to generate signed URL');
     }
