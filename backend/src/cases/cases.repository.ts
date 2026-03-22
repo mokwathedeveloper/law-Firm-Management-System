@@ -42,7 +42,7 @@ export class CasesRepository {
   async updateStatus(input: UpdateCaseStatusInput, tenantId: string) {
     const { data, error } = await this.supabase
       .from('cases')
-      .update({ status: input.status, ...(input.status === 'closed' ? { closed_at: new Date().toISOString() } : {}) })
+      .update({ status: input.status, ...(input.status === 'CLOSED' ? { closed_at: new Date().toISOString() } : {}) })
       .eq('id', input.id)
       .eq('tenant_id', tenantId)
       .select()
