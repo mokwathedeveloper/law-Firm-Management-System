@@ -153,40 +153,40 @@ type Hearing {
 
 type Mutation {
   activateTenant(id: ID!): Tenant!
-  archiveCase(input: ArchiveCaseInput!): Archive!
-  assignTask(input: AssignTaskInput!): Task!
-  createCase(input: CreateCaseInput!): Case!
-  createClient(input: CreateClientInput!): Client!
+  archiveCase(input: ArchiveCaseInput!, tenantId: String): Archive!
+  assignTask(input: AssignTaskInput!, tenantId: String): Task!
+  createCase(input: CreateCaseInput!, tenantId: String): Case!
+  createClient(input: CreateClientInput!, tenantId: String): Client!
   createTenant(input: CreateTenantInput!): Tenant!
   createUser(input: CreateUserInput!): UserEntity!
   deleteAccount: Boolean!
-  scheduleHearing(input: ScheduleHearingInput!): Hearing!
-  updateCaseStatus(input: UpdateCaseStatusInput!): Case!
+  scheduleHearing(input: ScheduleHearingInput!, tenantId: String): Hearing!
+  updateCaseStatus(input: UpdateCaseStatusInput!, tenantId: String): Case!
   updateProfile(input: UpdateProfileInput!): UserEntity!
-  updateTaskFeedback(input: UpdateTaskFeedbackInput!): Task!
-  updateTaskStatus(input: UpdateTaskStatusInput!): Task!
+  updateTaskFeedback(input: UpdateTaskFeedbackInput!, tenantId: String): Task!
+  updateTaskStatus(input: UpdateTaskStatusInput!, tenantId: String): Task!
   updateUserRole(input: UpdateUserRoleInput!): UserEntity!
-  uploadDocument(input: UploadDocumentInput!): Document!
+  uploadDocument(input: UploadDocumentInput!, tenantId: String): Document!
 }
 
 type Query {
-  archivedCases(limit: Float = 50, offset: Float = 0): [Archive!]!
-  case(id: String!): Case!
-  caseActivities(caseId: String!): [Activity!]!
-  caseDocuments(caseId: String!, limit: Float = 50, offset: Float = 0): [Document!]!
-  caseHearings(caseId: String!): [Hearing!]!
-  caseTasks(caseId: String!): [Task!]!
-  cases(limit: Float = 50, offset: Float = 0): [Case!]!
-  clients: [Client!]!
-  dashboardStats: DashboardStats!
-  documentSignedUrl(documentId: String!): SignedUrl!
+  archivedCases(limit: Float = 50, offset: Float = 0, tenantId: String): [Archive!]!
+  case(id: String!, tenantId: String): Case!
+  caseActivities(caseId: String!, tenantId: String): [Activity!]!
+  caseDocuments(caseId: String!, limit: Float = 50, offset: Float = 0, tenantId: String): [Document!]!
+  caseHearings(caseId: String!, limit: Float = 50, offset: Float = 0, tenantId: String): [Hearing!]!
+  caseTasks(caseId: String!, tenantId: String): [Task!]!
+  cases(limit: Float = 50, offset: Float = 0, tenantId: String): [Case!]!
+  clients(limit: Float = 50, offset: Float = 0, tenantId: String): [Client!]!
+  dashboardStats(tenantId: String): DashboardStats!
+  documentSignedUrl(documentId: String!, tenantId: String): SignedUrl!
   me: UserEntity!
-  recentActivities(limit: Float! = 10): [Activity!]!
-  tasks(limit: Float = 50, offset: Float = 0): [Task!]!
-  teamMembers: [UserEntity!]!
-  tenantDocuments: [Document!]!
+  recentActivities(limit: Float = 10, tenantId: String): [Activity!]!
+  tasks(limit: Float = 50, offset: Float = 0, tenantId: String): [Task!]!
+  teamMembers(limit: Float = 50, offset: Float = 0, tenantId: String): [UserEntity!]!
+  tenantDocuments(limit: Float = 50, offset: Float = 0, tenantId: String): [Document!]!
   tenants: [Tenant!]!
-  upcomingHearings: [Hearing!]!
+  upcomingHearings(limit: Float = 50, offset: Float = 0, tenantId: String): [Hearing!]!
 }
 
 input ScheduleHearingInput {
