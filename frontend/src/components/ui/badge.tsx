@@ -53,6 +53,7 @@ const STATUS_MAP: Record<string, VariantProps<typeof badgeVariants>['variant']> 
   scheduled: 'info',
   active: 'success',
   pending: 'warning',
+  suspended: 'destructive',
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
@@ -73,8 +74,6 @@ const PRIORITY_MAP: Record<string, VariantProps<typeof badgeVariants>['variant']
 
 import { Role, ROLE_META } from '@/types';
 
-// ... (existing code)
-
 export function PriorityBadge({ priority, className }: { priority: string; className?: string }) {
   const variant = PRIORITY_MAP[priority.toLowerCase()] || 'default';
   return (
@@ -87,13 +86,16 @@ export function PriorityBadge({ priority, className }: { priority: string; class
 export function RoleBadge({ role, className }: { role: Role; className?: string }) {
   const meta = ROLE_META[role];
   if (!meta) return null;
+  
+  // meta.color might contain background/text classes from Tailwind directly
   return (
-    <span 
-      className={cn('badge capitalize whitespace-nowrap shadow-sm', meta.color, className)} 
+    <Badge 
+      variant="default" 
+      className={cn('capitalize whitespace-nowrap shadow-sm border-none', meta.color, className)} 
       title={meta.description}
     >
       {meta.label}
-    </span>
+    </Badge>
   );
 }
 
