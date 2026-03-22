@@ -20,6 +20,8 @@ export const GET_CASES = gql`
   query Cases {
     cases {
       id case_number title status priority court opened_at client_id assigned_lawyer_id
+      client { id full_name company }
+      assigned_lawyer { id full_name avatar_url }
     }
   }
 `;
@@ -28,6 +30,8 @@ export const GET_CASE = gql`
   query Case($id: String!) {
     case(id: $id) {
       id case_number title status priority court opened_at closed_at client_id assigned_lawyer_id
+      client { id full_name company email phone notes }
+      assigned_lawyer { id full_name avatar_url role }
     }
   }
 `;
@@ -79,6 +83,12 @@ export const UPDATE_TASK_FEEDBACK = gql`
 export const GET_TENANTS = gql`
   query Tenants {
     tenants { id name slug status created_at }
+  }
+`;
+
+export const CREATE_TENANT = gql`
+  mutation CreateTenant($input: CreateTenantInput!) {
+    createTenant(input: $input) { id name slug status }
   }
 `;
 
@@ -153,7 +163,7 @@ export const GET_DOCUMENT_SIGNED_URL = gql`
   query DocumentSignedUrl($documentId: String!) {
     documentSignedUrl(documentId: $documentId) {
       url
-      expiresAt
+      expires_at
     }
   }
 `;
@@ -205,5 +215,17 @@ export const UPDATE_PROFILE = gql`
 export const UPDATE_USER_ROLE = gql`
   mutation UpdateUserRole($input: UpdateUserRoleInput!) {
     updateUserRole(input: $input) { id email full_name role }
+  }
+`;
+
+export const CREATE_USER = gql`
+  mutation CreateUser($input: CreateUserInput!) {
+    createUser(input: $input) { id email full_name role created_at }
+  }
+`;
+
+export const DELETE_ACCOUNT = gql`
+  mutation DeleteAccount {
+    deleteAccount
   }
 `;
