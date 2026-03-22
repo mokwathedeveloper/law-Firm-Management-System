@@ -10,52 +10,63 @@ import { RequirePermission } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/user.type';
 import { UserEntity } from '../users/user.entity';
-import { UsersService } from '../users/users.service';
 import { Client } from '../clients/client.entity';
-import { ClientsService } from '../clients/clients.service';
+import { CasesLoader } from './cases.loader';
 
 @Resolver(() => Case)
 @UseGuards(GqlAuthGuard, RolesGuard)
 export class CasesResolver {
   constructor(
     private casesService: CasesService,
-    private usersService: UsersService,
-    private clientsService: ClientsService,
+    private casesLoader: CasesLoader,
   ) {}
 
   @ResolveField(() => UserEntity, { nullable: true })
   async assigned_lawyer(@Parent() c: Case) {
     if (!c.assigned_lawyer_id) return null;
-    return this.usersService.getProfile(c.assigned_lawyer_id, c.tenant_id);
+    return this.casesLoader.usersLoader.load(c.assigned_lawyer_id);
   }
 
   @ResolveField(() => Client, { nullable: true })
   async client(@Parent() c: Case) {
     if (!c.client_id) return null;
-    return this.clientsService.getClient(c.client_id, c.tenant_id);
+    return this.casesLoader.clientsLoader.load(c.client_id);
   }
 
   @Query(() => [Case])
   @RequirePermission('case:read')
   cases(
+    @CurrentUser() user: User,
     @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
     @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
-    @CurrentUser() user: User
+    @Args('tenantId', { nullable: true }) tenantId?: string,
   ) {
-    return this.casesService.getCases(user.tenant_id, limit, offset);
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.casesService.getCases(resolvedTenantId, limit, offset);
   }
 
   @Query(() => Case)
   @RequirePermission('case:read')
-  case(@Args('id') id: string, @CurrentUser() user: User) {
-    return this.casesService.getCase(id, user.tenant_id);
+  case(
+    @Args('id') id: string, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    return this.casesService.getCase(id, resolvedTenantId);
   }
 
   @Mutation(() => Case)
   @RequirePermission('case:create')
-  async createCase(@Args('input') input: CreateCaseInput, @CurrentUser() user: User) {
+  async createCase(
+    @Args('input') input: CreateCaseInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
+    if (!resolvedTenantId) throw new BadRequestException('super_admin must provide a tenantId context to create cases');
     try {
-      return await this.casesService.createCase(input, user.tenant_id, user.id);
+      return await this.casesService.createCase(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to create case');
     }
@@ -64,9 +75,15 @@ export class CasesResolver {
   @Mutation(() => Case)
   @RequirePermission('case:update_status')
   @UseGuards(NotArchivedGuard)
-  async updateCaseStatus(@Args('input') input: UpdateCaseStatusInput, @CurrentUser() user: User) {
+  async updateCaseStatus(
+    @Args('input') input: UpdateCaseStatusInput, 
+    @CurrentUser() user: User,
+    @Args('tenantId', { nullable: true }) tenantId?: string,
+  ) {
+    const resolvedTenantId = user.tenant_id ?? tenantId;
     try {
-      return await this.casesService.updateCaseStatus(input, user.tenant_id, user.id);
+      // NOTE: updateCaseStatus might need the tenant context to correctly find and update the case
+      return await this.casesService.updateCaseStatus(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to update case status');
     }
