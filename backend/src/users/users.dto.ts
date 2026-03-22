@@ -1,4 +1,28 @@
 import { InputType, Field } from '@nestjs/graphql';
+import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+
+@InputType()
+export class CreateUserInput {
+  @Field()
+  @IsEmail()
+  email: string;
+
+  @Field()
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(6)
+  password: string;
+
+  @Field()
+  @IsNotEmpty()
+  @IsString()
+  full_name: string;
+
+  @Field()
+  @IsNotEmpty()
+  @IsString()
+  role: string;
+}
 
 @InputType()
 export class UpdateProfileInput {
