@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HearingsResolver } from '../../../hearings/hearings.resolver';
-import { HearingsService } from '../../../hearings/hearings.service';
-import { GqlAuthGuard } from '../../../common/guards/gql-auth.guard';
-import { RolesGuard } from '../../../common/guards/roles.guard';
+import { HearingsResolver } from '../../hearings/hearings.resolver';
+import { HearingsService } from '../../hearings/hearings.service';
+import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { Reflector } from '@nestjs/core';
-import { MOCK_HEARING, USER_LAWYER, USER_PARALEGAL, TENANT_A } from '../../mocks/factories';
+import { MOCK_HEARING, USER_LAWYER, USER_PARALEGAL, TENANT_A } from '../mocks/factories';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
+
 
 const mockHearingsService = {
   getUpcoming: jest.fn(),
@@ -37,7 +38,7 @@ describe('HearingsResolver (integration)', () => {
       const result = await resolver.upcomingHearings(USER_LAWYER);
       expect(mockHearingsService.getUpcoming).toHaveBeenCalledWith(TENANT_A);
       expect(result).toHaveLength(1);
-      expect(result[0].tenant_id).toBe(TENANT_A);
+      expect((result[0] as any).tenant_id).toBe(TENANT_A);
     });
 
     it('returns empty array when no upcoming hearings', async () => {
