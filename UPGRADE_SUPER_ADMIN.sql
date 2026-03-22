@@ -11,7 +11,7 @@
 -- STEP 1: Upgrade the User
 UPDATE public.users 
 SET role = 'super_admin' 
-WHERE id = 'PASTE_YOUR_UUID_HERE';
+WHERE id = 'ce43075b-258e-47bf-8857-f11ac1a0889e';
 
 -- STEP 2: Activate the Firm/Tenant
 UPDATE public.tenants
@@ -19,5 +19,5 @@ SET status = 'active'
 WHERE id = (
   SELECT tenant_id 
   FROM public.users 
-  WHERE id = 'PASTE_YOUR_UUID_HERE'
+  WHERE id = 'ce43075b-258e-47bf-8857-f11ac1a0889e'
 );
