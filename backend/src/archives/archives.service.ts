@@ -30,27 +30,25 @@ export class ArchivesService {
     return data;
   }
 
-  async getArchivedCases(tenantId: string, limit: number = 50, offset: number = 0) {
-    const { data, error } = await this.supabase
+  async getArchivedCases(tenantId: string | undefined, limit = 50, offset = 0) {
+    const query = this.supabase
       .from('archives')
       .select('id, entity_type, entity_id, archived_by, reason, created_at, case:cases(id, case_number, title, status, priority, opened_at)')
-      .eq('tenant_id', tenantId)
       .eq('entity_type', 'case')
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data, error } = await query;
     if (error) throw new BadRequestException(error.message);
     return data;
   }
 
-  // Read-only guard: prevent mutations on archived cases
-  async assertNotArchived(caseId: string, tenantId: string) {
-    const { data } = await this.supabase
-      .from('archives')
-      .select('id')
-      .eq('entity_id', caseId)
-      .eq('entity_type', 'case')
-      .eq('tenant_id', tenantId)
-      .maybeSingle();
+  async assertNotArchived(caseId: string, tenantId: string | undefined) {
+    const query = this.supabase
+      .from('archives').select('id')
+      .eq('entity_id', caseId).eq('entity_type', 'case');
+    if (tenantId) query.eq('tenant_id', tenantId);
+    const { data } = await query.maybeSingle();
     if (data) throw new ForbiddenException('This case is archived and cannot be modified');
   }
 }
