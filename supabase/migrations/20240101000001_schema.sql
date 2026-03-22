@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   name TEXT NOT NULL,
   slug TEXT UNIQUE NOT NULL,
   plan TEXT DEFAULT 'starter',
+  status TEXT DEFAULT 'active' CHECK (status IN ('pending', 'active', 'suspended')),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -200,24 +201,26 @@ CREATE POLICY tenant_isolation ON users
 CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
 DECLARE
-  default_tenant_id UUID;
+  v_tenant_id UUID;
+  v_role TEXT;
 BEGIN
-  -- Create a new tenant for each signup (single-tenant onboarding)
-  INSERT INTO tenants (name, slug)
-  VALUES (
-    COALESCE(NEW.raw_user_meta_data->>'firm_name', 'My Law Firm'),
-    LOWER(REPLACE(COALESCE(NEW.raw_user_meta_data->>'firm_name', 'firm-' || gen_random_uuid()::text), ' ', '-'))
-  )
-  RETURNING id INTO default_tenant_id;
+  -- Get tenant_id and role from metadata (provided by Admin during creation)
+  v_tenant_id := (NEW.raw_user_meta_data->>'tenant_id')::UUID;
+  v_role := COALESCE(NEW.raw_user_meta_data->>'role', 'lawyer');
 
-  -- Create user profile
-  INSERT INTO users (id, tenant_id, email, full_name, role)
+  -- Safety check for missing tenant
+  IF v_tenant_id IS NULL THEN
+    RAISE EXCEPTION 'User must be assigned to a Law Firm (tenant_id missing)';
+  END IF;
+
+  -- Create user profile linked to the firm
+  INSERT INTO public.users (id, tenant_id, email, full_name, role)
   VALUES (
     NEW.id,
-    default_tenant_id,
+    v_tenant_id,
     NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
-    'admin'  -- first user of a new tenant is always admin
+    v_role
   );
 
   RETURN NEW;
