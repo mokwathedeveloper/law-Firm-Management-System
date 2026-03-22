@@ -18,6 +18,13 @@ export class ClientsService {
     return data;
   }
 
+  async getClient(id: string, tenantId: string) {
+    const { data, error } = await this.supabase
+      .from('clients').select('*').eq('id', id).eq('tenant_id', tenantId).single();
+    if (error) throw new BadRequestException(error.message);
+    return data;
+  }
+
   async createClient(input: CreateClientInput, tenantId: string, userId: string) {
     const { data, error } = await this.supabase
       .from('clients').insert({ ...input, tenant_id: tenantId })
