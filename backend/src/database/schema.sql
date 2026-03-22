@@ -42,14 +42,15 @@ CREATE TABLE IF NOT EXISTS cases (
   tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   case_number TEXT NOT NULL,
   title TEXT NOT NULL,
-  client_id UUID REFERENCES clients(id),
+  client_id UUID REFERENCES clients(id) ON DELETE SET NULL,
   court TEXT,
-  status TEXT DEFAULT 'intake' CHECK (status IN ('intake','filing','hearing','judgment','closed')),
-  priority TEXT DEFAULT 'medium' CHECK (priority IN ('low','medium','high','urgent')),
-  assigned_lawyer_id UUID REFERENCES users(id),
+  status TEXT DEFAULT 'INTAKE' CHECK (status IN ('INTAKE','DRAFTING','FILING','SERVICE','HEARING','JUDGMENT','CLOSED')),
+  priority TEXT DEFAULT 'MEDIUM' CHECK (priority IN ('LOW','MEDIUM','HIGH','URGENT')),
+  assigned_lawyer_id UUID REFERENCES users(id) ON DELETE SET NULL,
   opened_at TIMESTAMPTZ DEFAULT NOW(),
   closed_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(tenant_id, case_number)
 );
 
 -- Tasks
@@ -59,9 +60,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   case_id UUID REFERENCES cases(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   description TEXT,
-  status TEXT DEFAULT 'todo' CHECK (status IN ('todo','in_progress','review','completed')),
-  priority TEXT DEFAULT 'medium' CHECK (priority IN ('low','medium','high','urgent')),
-  assignee_id UUID REFERENCES users(id),
+  status TEXT DEFAULT 'TODO' CHECK (status IN ('TODO','IN_PROGRESS','REVIEW','COMPLETED')),
+  priority TEXT DEFAULT 'MEDIUM' CHECK (priority IN ('LOW','MEDIUM','HIGH','URGENT')),
+  assignee_id UUID REFERENCES users(id) ON DELETE SET NULL,
   due_date TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -72,10 +73,10 @@ CREATE TABLE IF NOT EXISTS documents (
   tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   case_id UUID REFERENCES cases(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
-  type TEXT DEFAULT 'document' CHECK (type IN ('document','evidence')),
+  type TEXT DEFAULT 'DOCUMENT' CHECK (type IN ('DOCUMENT','EVIDENCE')),
   storage_path TEXT NOT NULL,
   size_bytes BIGINT,
-  uploaded_by UUID REFERENCES users(id),
+  uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -88,7 +89,7 @@ CREATE TABLE IF NOT EXISTS hearings (
   court TEXT,
   scheduled_at TIMESTAMPTZ NOT NULL,
   notes TEXT,
-  status TEXT DEFAULT 'scheduled' CHECK (status IN ('scheduled','completed','adjourned','cancelled')),
+  status TEXT DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED','COMPLETED','ADJOURNED','CANCELLED')),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -97,7 +98,7 @@ CREATE TABLE IF NOT EXISTS activities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   case_id UUID REFERENCES cases(id) ON DELETE SET NULL,
-  user_id UUID REFERENCES users(id),
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   action TEXT NOT NULL,
   entity_type TEXT,
   entity_id UUID,
@@ -111,7 +112,7 @@ CREATE TABLE IF NOT EXISTS archives (
   tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   entity_type TEXT NOT NULL,
   entity_id UUID NOT NULL,
-  archived_by UUID REFERENCES users(id),
+  archived_by UUID REFERENCES users(id) ON DELETE SET NULL,
   reason TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
