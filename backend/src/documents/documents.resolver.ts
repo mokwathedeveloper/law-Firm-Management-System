@@ -5,6 +5,7 @@ import { Document, SignedUrl } from './document.entity';
 import { UploadDocumentInput } from './documents.dto';
 import { GqlAuthGuard } from '../common/guards/gql-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { NotArchivedGuard } from '../common/guards/not-archived.guard';
 import { RequirePermission } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/user.type';
@@ -33,6 +34,7 @@ export class DocumentsResolver {
 
   @Mutation(() => Document)
   @RequirePermission('document:upload')
+  @UseGuards(NotArchivedGuard)
   async uploadDocument(@Args('input') input: UploadDocumentInput, @CurrentUser() user: User) {
     try {
       return await this.documentsService.uploadDocument(input, user.tenant_id, user.id);
