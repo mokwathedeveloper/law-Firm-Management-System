@@ -30,9 +30,11 @@ export const SUPABASE_ADMIN = 'SUPABASE_ADMIN';
 
         // Initialize client with user's own token
         // This forces Postgres to enforce RLS natively
+        const supabaseKey = config.get('SUPABASE_ANON_KEY') || config.getOrThrow('SUPABASE_SERVICE_KEY');
+        
         return createClient(
           config.getOrThrow('SUPABASE_URL'),
-          config.getOrThrow('SUPABASE_ANON_KEY'),
+          supabaseKey,
           {
             global: {
               headers: {
