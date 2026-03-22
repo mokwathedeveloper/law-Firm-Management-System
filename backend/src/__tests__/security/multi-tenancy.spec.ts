@@ -3,14 +3,14 @@
  * These tests verify that no cross-tenant data leakage is possible
  * at the service layer. Every query MUST be scoped to tenant_id.
  */
-import { CasesService } from '../../../cases/cases.service';
-import { TasksService } from '../../../tasks/tasks.service';
-import { ActivitiesService } from '../../../common/activities.service';
+import { CasesService } from '../../cases/cases.service';
+import { TasksService } from '../../tasks/tasks.service';
+import { ActivitiesService } from '../../common/activities.service';
 import {
   TENANT_A, TENANT_B,
   USER_LAWYER, USER_TENANT_B,
   MOCK_CASE, MOCK_TASK,
-} from '../../mocks/factories';
+} from '../mocks/factories';
 
 const mockCasesRepo = { findAll: jest.fn(), findById: jest.fn(), create: jest.fn(), updateStatus: jest.fn() };
 const mockTasksRepo = { findAll: jest.fn(), findByCase: jest.fn(), create: jest.fn(), updateStatus: jest.fn() };
@@ -39,9 +39,9 @@ describe('Multi-Tenancy Isolation', () => {
       const resultA = await casesService.getCases(TENANT_A);
       const resultB = await casesService.getCases(TENANT_B);
 
-      expect(resultA.every(c => c.tenant_id === TENANT_A)).toBe(true);
-      expect(resultB.every(c => c.tenant_id === TENANT_B)).toBe(true);
-      expect(resultA.some(c => c.tenant_id === TENANT_B)).toBe(false);
+      expect(resultA.every(c => (c as any).tenant_id === TENANT_A)).toBe(true);
+      expect(resultB.every(c => (c as any).tenant_id === TENANT_B)).toBe(true);
+      expect(resultA.some(c => (c as any).tenant_id === TENANT_B)).toBe(false);
     });
 
     it('TENANT_B user cannot fetch TENANT_A case by ID', async () => {
