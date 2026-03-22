@@ -1,6 +1,7 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
 import { TaskStatus, TaskType } from './task.entity';
+import { CasePriority } from '../cases/case.entity';
 
 @InputType()
 export class AssignTaskInput {
@@ -9,7 +10,7 @@ export class AssignTaskInput {
   @Field({ nullable: true }) @IsOptional() description?: string;
   @Field({ nullable: true }) @IsOptional() assignee_id?: string;
   @Field({ nullable: true }) @IsOptional() due_date?: string;
-  @Field({ nullable: true }) @IsOptional() priority?: string;
+  @Field(() => CasePriority, { nullable: true }) @IsOptional() @IsEnum(CasePriority) priority?: CasePriority;
   @Field(() => TaskType, { nullable: true }) @IsOptional() @IsEnum(TaskType) type?: TaskType;
 }
 
