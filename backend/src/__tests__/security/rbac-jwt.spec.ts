@@ -1,15 +1,15 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { RolesGuard } from '../../../common/guards/roles.guard';
-import { GqlAuthGuard } from '../../../common/guards/gql-auth.guard';
-import { PERMISSION_KEY } from '../../../common/decorators/roles.decorator';
-import { hasPermission, Permission } from '../../../common/roles';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
+import { PERMISSION_KEY } from '../../common/decorators/roles.decorator';
+import { hasPermission, Permission } from '../../common/roles';
 import {
   buildSupabaseMock,
   USER_ADMIN, USER_LAWYER, USER_PARALEGAL,
   USER_CLERK, USER_SECRETARY, USER_PROCESS_SERVER, USER_CLIENT,
   TENANT_A,
-} from '../../mocks/factories';
+} from '../mocks/factories';
 
 function permCtx(user: any, permission: Permission) {
   const reflector = {
