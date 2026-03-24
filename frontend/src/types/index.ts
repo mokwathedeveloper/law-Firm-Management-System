@@ -25,6 +25,7 @@ export interface User {
   role: Role;
   avatar_url?: string;
   permissions?: string[];
+  password_reset_required: boolean;
 }
 
 export function can(user: User | null | undefined, permission: string): boolean {
@@ -76,6 +77,7 @@ export interface Task {
   priority: CasePriority;
   type?: TaskType;
   assignee_id?: string;
+  assigned_to?: User;
   due_date?: string;
   created_at: string;
 }

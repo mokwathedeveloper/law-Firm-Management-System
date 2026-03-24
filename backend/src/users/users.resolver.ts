@@ -49,7 +49,8 @@ export class UsersResolver {
     @CurrentUser() user: any,
     @Args('input') input: CreateUserInput,
   ): Promise<UserEntity> {
-    return this.users.createUser(input, user.tenant_id);
+    const { password_reset_required, ...rest } = input;
+    return this.users.createUser(rest, user.tenant_id, password_reset_required ?? false);
   }
 
   /** Any user can update their own name / avatar */
@@ -60,6 +61,16 @@ export class UsersResolver {
     @Args('input') input: UpdateProfileInput,
   ): Promise<UserEntity> {
     return this.users.updateOwnProfile(user.id, user.tenant_id, input);
+  }
+
+  /** Any user can change their own password */
+  @Mutation(() => UserEntity)
+  @RequirePermission('profile:update_own')
+  changePassword(
+    @CurrentUser() user: any,
+    @Args('newPassword') newPassword: string,
+  ): Promise<UserEntity> {
+    return this.users.changePassword(user.id, user.tenant_id, newPassword);
   }
 
   /** Only admin can change another user's role */

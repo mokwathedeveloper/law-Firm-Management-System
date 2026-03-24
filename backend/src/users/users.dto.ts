@@ -22,6 +22,9 @@ export class CreateUserInput {
   @IsNotEmpty()
   @IsString()
   role: string;
+
+  @Field({ nullable: true })
+  password_reset_required?: boolean;
 }
 
 @InputType()

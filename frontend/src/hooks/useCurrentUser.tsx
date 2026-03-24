@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, useRef, ReactNode, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User, Role, can } from '@/types';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 import { apolloClient } from '@/lib/apollo';
 import { GET_ME } from '@/lib/graphql';
@@ -22,7 +22,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
   const fetchedRef = useRef(false);
+
+  useEffect(() => {
+    if (!loading && user?.password_reset_required && pathname !== '/settings/password' && pathname !== '/login') {
+      router.push('/settings/password');
+    }
+  }, [user, loading, pathname, router]);
 
   const fetchProfile = useCallback(async () => {
     try {

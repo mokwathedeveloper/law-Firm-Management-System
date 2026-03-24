@@ -28,14 +28,26 @@ import { format } from 'date-fns';
 export default function TenantsPage() {
   const { data, loading, error } = useQuery<{ tenants: Tenant[] }>(GET_TENANTS);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', slug: '' });
+  const [formData, setFormData] = useState({ 
+    name: '', 
+    slug: '',
+    admin_email: '',
+    admin_name: '',
+    admin_password: ''
+  });
 
   const [createTenant, { loading: creating }] = useMutation(CREATE_TENANT, {
     refetchQueries: [{ query: GET_TENANTS }],
     onCompleted: () => {
       toast.success('Law Firm onboarded successfully');
       setIsModalOpen(false);
-      setFormData({ name: '', slug: '' });
+      setFormData({ 
+        name: '', 
+        slug: '',
+        admin_email: '',
+        admin_name: '',
+        admin_password: ''
+      });
     },
     onError: (err) => toast.error(`Onboarding failed: ${err.message}`),
   });
@@ -60,7 +72,7 @@ export default function TenantsPage() {
       render: (t: Tenant) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 shadow-lg shadow-slate-200">
-            <Building2 className="text-accent" size={18} />
+            <Building2 className="text-blue-600" size={18} />
           </div>
           <div className="flex flex-col">
             <span className="font-bold text-slate-900 leading-tight">{t.name}</span>
@@ -114,7 +126,7 @@ export default function TenantsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <Activity size={24} className="text-accent" /> Firm Administration
+            <Activity size={24} className="text-blue-600" /> Firm Administration
           </h1>
           <p className="text-slate-500 text-sm mt-1 font-medium">
             Manage law firm licenses, onboarding, and platform status.
@@ -179,36 +191,76 @@ export default function TenantsPage() {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
         title="Register New Law Firm"
-        description="Initialize a new law firm instance on the LexDesk platform."
+        description="Initialize a new law firm instance and its primary administrator."
       >
         <form onSubmit={handleCreate} className="space-y-6 pt-4">
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Official Firm Name</Label>
-            <Input
-              id="name"
-              required
-              placeholder="e.g. Hamilton Harrison & Mathews"
-              value={formData.name}
-              onChange={e => {
-                const name = e.target.value;
-                const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-                setFormData({ name, slug });
-              }}
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Official Firm Name</Label>
+              <Input
+                id="name"
+                required
+                placeholder="e.g. Hamilton Harrison & Mathews"
+                value={formData.name}
+                onChange={e => {
+                  const name = e.target.value;
+                  const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+                  setFormData({ ...formData, name, slug });
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="slug" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">System URL Slug</Label>
+              <Input
+                id="slug"
+                required
+                className="font-mono font-bold text-slate-500"
+                placeholder="firm-url-identifier"
+                value={formData.slug}
+                onChange={e => setFormData({ ...formData, slug: e.target.value })}
+              />
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="slug" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">System URL Slug</Label>
-            <Input
-              id="slug"
-              required
-              className="font-mono font-bold text-slate-500"
-              placeholder="firm-url-identifier"
-              value={formData.slug}
-              onChange={e => setFormData({ ...formData, slug: e.target.value })}
-            />
-            <p className="text-[10px] text-slate-400 font-medium px-1 italic">
-              This slug will be used for firm-specific database isolation.
-            </p>
+
+          <div className="h-px bg-slate-50 my-6" />
+          <p className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em]">Primary Administrator (Managing Partner)</p>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin_name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Admin Full Name</Label>
+              <Input
+                id="admin_name"
+                required
+                placeholder="e.g. Adv. John Doe"
+                value={formData.admin_name}
+                onChange={e => setFormData({ ...formData, admin_name: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="admin_email" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Admin Email Address</Label>
+                <Input
+                  id="admin_email"
+                  type="email"
+                  required
+                  placeholder="admin@firm.com"
+                  value={formData.admin_email}
+                  onChange={e => setFormData({ ...formData, admin_email: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admin_password" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Temporary Password</Label>
+                <Input
+                  id="admin_password"
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={formData.admin_password}
+                  onChange={e => setFormData({ ...formData, admin_password: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-50 mt-8">

@@ -11,7 +11,7 @@ export class UsersService {
     @Inject(SUPABASE_ADMIN) private supabaseAdmin: SupabaseClient,
   ) {}
 
-  async createUser(input: CreateUserInput, tenantId: string) {
+  async createUser(input: CreateUserInput, tenantId: string, passwordResetRequired = false) {
     if (!(ALL_ROLES as readonly string[]).includes(input.role)) {
       throw new ForbiddenException(`Invalid role: ${input.role}`);
     }
@@ -25,6 +25,7 @@ export class UsersService {
         full_name: input.full_name,
         tenant_id: tenantId,
         role: input.role,
+        password_reset_required: passwordResetRequired,
       }
     });
 
@@ -40,7 +41,7 @@ export class UsersService {
   async getTeamMembers(tenantId: string | undefined, limit = 50, offset = 0) {
     const query = this.supabase
       .from('users')
-      .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
+      .select('id, tenant_id, email, full_name, role, avatar_url, password_reset_required, created_at')
       .order('created_at', { ascending: true })
       .range(offset, offset + limit - 1);
     if (tenantId) query.eq('tenant_id', tenantId);
@@ -52,7 +53,7 @@ export class UsersService {
   async getProfile(userId: string, tenantId?: string) {
     const query = this.supabase
       .from('users')
-      .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
+      .select('id, tenant_id, email, full_name, role, avatar_url, password_reset_required, created_at')
       .eq('id', userId);
     if (tenantId) query.eq('tenant_id', tenantId);
     const { data, error } = await query.single();
@@ -66,9 +67,30 @@ export class UsersService {
       .update({ ...input })
       .eq('id', userId)
       .eq('tenant_id', tenantId)
-      .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
+      .select('id, tenant_id, email, full_name, role, avatar_url, password_reset_required, created_at')
       .single();
     if (error) throw new Error('Failed to update profile');
+    return data;
+  }
+
+  async changePassword(userId: string, tenantId: string, newPassword: string) {
+    // 1. Update password in Supabase Auth
+    const { error: authError } = await this.supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: newPassword,
+    });
+
+    if (authError) throw new BadRequestException(`Failed to change password: ${authError.message}`);
+
+    // 2. Clear the password_reset_required flag in public.users
+    const { data, error } = await this.supabase
+      .from('users')
+      .update({ password_reset_required: false })
+      .eq('id', userId)
+      .eq('tenant_id', tenantId)
+      .select('id, tenant_id, email, full_name, role, avatar_url, password_reset_required, created_at')
+      .single();
+
+    if (error) throw new BadRequestException('Password changed but profile update failed');
     return data;
   }
 
@@ -81,7 +103,7 @@ export class UsersService {
       .update({ role: input.role })
       .eq('id', input.user_id)
       .eq('tenant_id', tenantId)
-      .select('id, tenant_id, email, full_name, role, avatar_url, created_at')
+      .select('id, tenant_id, email, full_name, role, avatar_url, password_reset_required, created_at')
       .single();
     if (error || !data) throw new NotFoundException('User not found in this tenant');
     return data;

@@ -9,5 +9,6 @@ export class UserEntity {
   @Field() role: string;
   @Field({ nullable: true }) avatar_url?: string;
   @Field(() => [String], { nullable: true }) permissions?: string[];
+  @Field() password_reset_required: boolean;
   @Field() created_at: string;
 }

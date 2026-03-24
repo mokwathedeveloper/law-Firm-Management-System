@@ -170,13 +170,22 @@ export const GET_DOCUMENT_SIGNED_URL = gql`
 
 export const GET_ME = gql`
   query Me {
-    me { id email full_name role avatar_url permissions created_at }
+    me { id email full_name role avatar_url permissions created_at password_reset_required }
   }
 `;
 
 export const GET_TEAM_MEMBERS = gql`
   query TeamMembers {
-    teamMembers { id email full_name role avatar_url created_at }
+    teamMembers { id email full_name role avatar_url created_at password_reset_required }
+  }
+`;
+
+export const CHANGE_PASSWORD = gql`
+  mutation ChangePassword($newPassword: String!) {
+    changePassword(newPassword: $newPassword) {
+      id
+      password_reset_required
+    }
   }
 `;
 
