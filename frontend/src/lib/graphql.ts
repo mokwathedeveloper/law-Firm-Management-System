@@ -229,7 +229,7 @@ export const UPDATE_USER_ROLE = gql`
 
 export const CREATE_USER = gql`
   mutation CreateUser($input: CreateUserInput!) {
-    createUser(input: $input) { id email full_name role created_at }
+    createUser(input: $input) { id email full_name role created_at password_reset_required }
   }
 `;
 

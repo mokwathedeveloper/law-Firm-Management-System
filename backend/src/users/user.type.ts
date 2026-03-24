@@ -7,4 +7,5 @@ export interface User {
   full_name?: string;
   role: Role;
   avatar_url?: string;
+  password_reset_required?: boolean;
 }
