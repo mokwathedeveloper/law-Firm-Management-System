@@ -99,7 +99,7 @@ export function DocumentsTable({ documents, caseId }: { documents: Document[]; c
       sortable: true,
       render: (d: Document) => (
         <div className="flex items-center gap-4 py-1">
-          <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-accent shadow-lg shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-blue-600 shadow-lg shrink-0">
             <FileText size={18} />
           </div>
           <div className="min-w-0">
@@ -142,10 +142,10 @@ export function DocumentsTable({ documents, caseId }: { documents: Document[]; c
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 rounded-2xl shadow-premium border-slate-100 p-1.5 animate-in fade-in zoom-in-95 duration-200">
               <DropdownMenuItem onClick={() => handleAction(d.id, 'view')} className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-slate-700">
-                <Eye className="mr-3 h-4 w-4 text-accent" /> Secure Preview
+                <Eye className="mr-3 h-4 w-4 text-blue-600" /> Secure Preview
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleAction(d.id, 'download')} className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-slate-700">
-                <Download className="mr-3 h-4 w-4 text-accent" /> Master Download
+                <Download className="mr-3 h-4 w-4 text-blue-600" /> Master Download
               </DropdownMenuItem>
               <div className="h-px bg-slate-50 my-1" />
               <DropdownMenuItem className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-red-600 focus:text-red-700 focus:bg-red-50">
@@ -163,7 +163,7 @@ export function DocumentsTable({ documents, caseId }: { documents: Document[]; c
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2">
         <div className="space-y-1">
           <h3 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em] flex items-center gap-2">
-            <ShieldCheck size={16} className="text-accent" /> Litigation Vault
+            <ShieldCheck size={16} className="text-blue-600" /> Litigation Vault
           </h3>
           <p className="text-[11px] text-slate-400 font-medium tracking-tight">Secured digital storage for all matter-related filings.</p>
         </div>
@@ -176,17 +176,15 @@ export function DocumentsTable({ documents, caseId }: { documents: Document[]; c
           />
           <Button 
             onClick={() => inputRef.current?.click()} 
-            disabled={uploading}
+            loading={uploading}
             variant="accent"
-            className="h-11 rounded-xl px-6 font-black uppercase text-[10px] tracking-widest shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
+            icon={FileUp}
+            className="h-11 rounded-xl px-6 font-black uppercase text-[10px] tracking-widest"
           >
-            {uploading ? (
-              <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-3" /> Syncing...</>
-            ) : (
-              <><FileUp size={18} className="mr-2" /> File Document</>
-            )}
+            File Document
           </Button>
         </div>
+
       </div>
       
       <div className="bg-white rounded-[2.5rem] border border-slate-100/60 shadow-premium overflow-hidden">
