@@ -5,15 +5,22 @@ import { UsersService } from '../../users/users.service';
 import { ClientsService } from '../../clients/clients.service';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
+import { NotArchivedGuard } from '../../common/guards/not-archived.guard';
 import { Reflector } from '@nestjs/core';
 import { MOCK_CASE, USER_LAWYER, USER_PARALEGAL, TENANT_A } from '../mocks/factories';
 import { ForbiddenException } from '@nestjs/common';
+import { CasesLoader } from '../../cases/cases.loader';
 
 const mockCasesService = {
   getCases: jest.fn(),
   getCase: jest.fn(),
   createCase: jest.fn(),
   updateCaseStatus: jest.fn(),
+};
+
+const mockCasesLoader = {
+  usersLoader: { load: jest.fn() },
+  clientsLoader: { load: jest.fn() },
 };
 
 const mockUsersService = {
@@ -33,6 +40,7 @@ describe('CasesResolver (integration)', () => {
       providers: [
         CasesResolver,
         { provide: CasesService, useValue: mockCasesService },
+        { provide: CasesLoader, useValue: mockCasesLoader },
         { provide: UsersService, useValue: mockUsersService },
         { provide: ClientsService, useValue: mockClientsService },
         Reflector,
@@ -40,6 +48,7 @@ describe('CasesResolver (integration)', () => {
     })
       .overrideGuard(GqlAuthGuard).useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(NotArchivedGuard).useValue({ canActivate: () => true })
       .compile();
 
     resolver = module.get<CasesResolver>(CasesResolver);
