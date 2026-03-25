@@ -17,7 +17,7 @@ describe('DocumentsService', () => {
   describe('uploadDocument', () => {
     it('inserts document record and logs activity', async () => {
       supabase._chain.single.mockResolvedValue({ data: MOCK_DOCUMENT, error: null });
-      const input = { case_id: 'case-0001', name: 'Evidence_A.pdf', storage_path: 'cases/case-0001/evidence/Evidence_A.pdf' };
+      const input = { case_id: 'case-0001', name: 'Evidence_A.pdf', storage_path: 'case-0001/evidence/Evidence_A.pdf' };
 
       const result = await service.uploadDocument(input as any, TENANT_A, USER_LAWYER.id);
 
@@ -35,7 +35,7 @@ describe('DocumentsService', () => {
     it('throws BadRequestException on DB error', async () => {
       supabase._chain.single.mockResolvedValue({ data: null, error: { message: 'insert failed' } });
       await expect(
-        service.uploadDocument({ case_id: 'c', name: 'f', storage_path: 'p' } as any, TENANT_A, USER_LAWYER.id),
+        service.uploadDocument({ case_id: 'c', name: 'f', storage_path: 'c/p' } as any, TENANT_A, USER_LAWYER.id),
       ).rejects.toThrow(BadRequestException);
       expect(mockActivities.log).not.toHaveBeenCalled();
     });
@@ -68,7 +68,9 @@ describe('DocumentsService', () => {
 
   describe('getCaseDocuments', () => {
     it('queries documents scoped to case and tenant', async () => {
-      supabase._chain.order.mockResolvedValue({ data: [MOCK_DOCUMENT], error: null });
+      supabase._chain.then.mockImplementation((onFulfilled: any) => {
+        return Promise.resolve({ data: [MOCK_DOCUMENT], error: null }).then(onFulfilled);
+      });
       const result = await service.getCaseDocuments('case-0001', TENANT_A);
 
       expect(supabase._chain.eq).toHaveBeenCalledWith('case_id', 'case-0001');
