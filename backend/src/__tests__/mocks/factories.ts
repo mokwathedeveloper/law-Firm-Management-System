@@ -125,6 +125,7 @@ export function buildSupabaseMock(overrides: Record<string, unknown> = {}) {
     select: jest.fn().mockReturnThis(),
     insert: jest.fn().mockReturnThis(),
     update: jest.fn().mockReturnThis(),
+    delete: jest.fn().mockReturnThis(),
     eq: jest.fn().mockReturnThis(),
     neq: jest.fn().mockReturnThis(),
     gte: jest.fn().mockReturnThis(),
@@ -133,6 +134,9 @@ export function buildSupabaseMock(overrides: Record<string, unknown> = {}) {
     range: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue({ data: null, error: null }),
     maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
+    then: jest.fn((onFulfilled) => {
+      return Promise.resolve({ data: null, error: null }).then(onFulfilled);
+    }),
     ...overrides,
   };
   return {
