@@ -24,7 +24,7 @@ describe('CasesService', () => {
     it('returns cases for the correct tenant', async () => {
       mockRepo.findAll.mockResolvedValue([MOCK_CASE]);
       const result = await service.getCases(TENANT_A);
-      expect(mockRepo.findAll).toHaveBeenCalledWith(TENANT_A);
+      expect(mockRepo.findAll).toHaveBeenCalledWith(TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
       expect(result[0].tenant_id).toBe(TENANT_A);
     });
