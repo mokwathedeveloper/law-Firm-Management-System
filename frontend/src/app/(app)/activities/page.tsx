@@ -50,6 +50,8 @@ function getActionText(action: string) {
   return map[action] || action.replace('.', ' ');
 }
 
+import { PageHeader } from '@/components/shared/PageHeader';
+
 export default function ActivitiesPage() {
   const { data, loading } = useQuery(GET_RECENT_ACTIVITIES, { 
     variables: { limit: 50 },
@@ -58,38 +60,38 @@ export default function ActivitiesPage() {
   const activities = data?.recentActivities ?? [];
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-[1400px] mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <History size={24} className="text-accent" /> Firm Audit Log
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium">Immutable registry of all litigation updates and system changes.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative group hidden sm:block">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-accent transition-colors" />
-            <input 
-              placeholder="Search audit trail..." 
-              className="h-11 pl-11 pr-4 w-64 bg-white border border-slate-200 rounded-xl text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
-            />
-          </div>
-          <Button variant="outline" className="gap-2 h-11 rounded-xl px-5 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all text-slate-500">
-            <Download size={16} /> Export Logs
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
+      <PageHeader 
+        title="Audit Trail"
+        subtitle="Firm Intelligence"
+        description="Immutable registry of all litigation updates, document filings, and system-wide modifications."
+        icon={History}
+        actions={
+          <>
+            <div className="relative group hidden sm:block">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
+              <input 
+                placeholder="Deep search audit log..." 
+                className="h-14 pl-12 pr-4 w-64 bg-white/50 border border-slate-200 rounded-[1.25rem] text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600 transition-all shadow-sm"
+              />
+            </div>
+            <Button variant="outline" className="gap-2 h-14 rounded-[1.25rem] px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-white hover:shadow-premium transition-all">
+              <Download size={16} /> Export Logs
+            </Button>
+          </>
+        }
+      />
+
 
       {/* Security Banner */}
       <Card className="border-none bg-slate-900 text-white p-6 relative overflow-hidden rounded-[2rem] shadow-xl">
         <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-3xl -mr-32 -mt-32" />
         <div className="flex items-center gap-6 relative z-10">
-          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-accent shrink-0 border border-white/5 shadow-inner">
+          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-blue-600 shrink-0 border border-white/5 shadow-inner">
             <ShieldCheck size={28} />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-accent">Integrity Verified</h3>
+            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">Integrity Verified</h3>
             <p className="text-xs text-slate-400 font-medium leading-relaxed max-w-2xl">
               This log tracks every modification within your firm's workspace. All entries are timestamped and cryptographically linked to authorized personnel to ensure full accountability.
             </p>
@@ -148,7 +150,7 @@ export default function ActivitiesPage() {
                       {a.case_id && (
                         <Link 
                           href={`/cases/${a.case_id}`} 
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[10px] font-black text-accent hover:border-accent/30 hover:bg-white transition-all group/link"
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[10px] font-black text-blue-600 hover:border-accent/30 hover:bg-white transition-all group/link"
                         >
                           <Briefcase size={10} className="opacity-50" />
                           CASE #{a.case_id.slice(0, 8).toUpperCase()}
