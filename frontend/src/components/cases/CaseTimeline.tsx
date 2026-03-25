@@ -35,7 +35,7 @@ export function CaseTimeline({ caseId }: { caseId: string }) {
     <div className="space-y-8 animate-fade-in">
       <div className="flex items-center justify-between px-2">
         <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-          <History size={14} className="text-accent" /> Immutable Audit Trail
+          <History size={14} className="text-blue-600" /> Immutable Audit Trail
         </h3>
         <Badge variant="outline" className="text-[8px] font-black border-slate-100 uppercase tracking-widest h-5">Registry Active</Badge>
       </div>
@@ -82,7 +82,7 @@ export function CaseTimeline({ caseId }: { caseId: string }) {
 
                   <div className="flex-1 pt-0.5">
                     <div className="flex items-center justify-between mb-1.5">
-                      <h4 className="text-sm font-black text-slate-900 tracking-tight group-hover:text-accent transition-colors">
+                      <h4 className="text-sm font-black text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
                         {meta.label}
                       </h4>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
@@ -98,7 +98,7 @@ export function CaseTimeline({ caseId }: { caseId: string }) {
                       <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-100 group-hover:border-slate-200 transition-colors">
                         <Avatar className="h-5 w-5 rounded-lg">
                           <AvatarImage src={event.users.avatar_url} className="rounded-lg" />
-                          <AvatarFallback className="bg-slate-900 text-accent text-[8px] font-black rounded-lg">
+                          <AvatarFallback className="bg-slate-900 text-blue-600 text-[8px] font-black rounded-lg">
                             {event.users.full_name?.slice(0, 2).toUpperCase() || '??'}
                           </AvatarFallback>
                         </Avatar>
