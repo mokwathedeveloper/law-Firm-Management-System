@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -18,23 +18,45 @@
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 45 66% 47%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 221.2 83.2% 53.3%;
+    --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 45 66% 47%;
-    --radius: 1rem;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border selection:bg-blue-500/20 selection:text-blue-900;
   }
   body {
-    @apply bg-background text-foreground selection:bg-accent/30 antialiased;
+    @apply bg-background text-foreground antialiased;
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
   }
@@ -42,21 +64,36 @@
     font-family: 'Instrument Sans', sans-serif;
     @apply font-semibold tracking-tight;
   }
+  code, kbd, samp, pre {
+    font-family: 'JetBrains Mono', monospace;
+  }
 }
 
 @layer components {
   .card-premium {
-    @apply bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl transition-all duration-300;
+    @apply bg-white/70 backdrop-blur-md border border-slate-200/50 shadow-[0_4px_20px_rgb(0,0,0,0.02)] rounded-[1.25rem] transition-all duration-300;
   }
   
   .card-hover {
-    @apply hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] hover:-translate-y-1;
+    @apply hover:shadow-[0_20px_40px_rgba(0,0,0,0.04)] hover:-translate-y-0.5 hover:border-slate-200/80 transition-all duration-500;
+  }
+
+  .glass-card {
+    @apply bg-white/40 backdrop-blur-xl border border-white/20 shadow-sm rounded-[1.25rem];
+  }
+
+  .glass-morphism {
+    @apply bg-white/60 backdrop-blur-lg border border-white/30 shadow-xl;
   }
 
   .input-modern {
-    @apply h-11 px-4 rounded-xl border border-slate-200 bg-white shadow-sm
-           focus:ring-4 focus:ring-accent/10 focus:border-accent
-           transition-all duration-200 text-sm font-medium placeholder:text-slate-400 w-full;
+    @apply h-11 px-4 rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm shadow-sm
+           focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600/20
+           transition-all duration-300 text-sm font-medium placeholder:text-slate-400 w-full;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2;
   }
 
   .table-modern {
@@ -68,19 +105,41 @@
   }
   
   .table-modern td {
-    @apply px-4 py-4 text-sm border-b border-slate-50 transition-colors;
+    @apply px-4 py-3 text-xs border-b border-slate-50 transition-colors;
   }
   
-  .table-modern tr:last-child td {
-    @apply border-b-0;
+  .button-premium {
+    @apply h-11 px-6 rounded-xl bg-slate-950 text-white font-black uppercase tracking-widest text-[9px] 
+           shadow-[0_10px_20px_-5px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_-5px_rgba(0,0,0,0.2)]
+           hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-300;
   }
-  
-  .table-modern tr:hover td {
-    @apply bg-slate-50/30;
+
+  .badge-premium {
+    @apply px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-transparent shadow-sm;
   }
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors; }
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors; }
+
+/* Micro-interactions */
+.hover-lift {
+  @apply transition-transform duration-300 hover:-translate-y-1;
+}
+
+.hover-glow {
+  @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(59,130,246,0.15)];
+}
+
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600;
+}
+
+.bg-mesh {
+  background-image: radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.05) 0, transparent 50%),
+                    radial-gradient(at 50% 0%, rgba(99, 102, 241, 0.05) 0, transparent 50%),
+                    radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.05) 0, transparent 50%);
+}
+
 
