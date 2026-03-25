@@ -59,7 +59,7 @@ describe('ArchivesResolver (integration)', () => {
   describe('archivedCases query', () => {
     it('returns archived cases for tenant', async () => {
       mockArchivesService.getArchivedCases.mockResolvedValue([MOCK_ARCHIVE]);
-      const result = await resolver.archivedCases(50, 0, USER_ADMIN);
+      const result = await resolver.archivedCases(USER_ADMIN, 50, 0);
       expect(mockArchivesService.getArchivedCases).toHaveBeenCalledWith(TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
     });
