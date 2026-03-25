@@ -1,6 +1,6 @@
 {
   "testEnvironment": "jsdom",
-  "setupFilesAfterFramework": ["<rootDir>/src/__tests__/setup.ts"],
+  "setupFilesAfterEnv": ["<rootDir>/src/__tests__/setup.ts"],
   "transform": { "^.+\\.(t|j)sx?$": ["ts-jest", { "tsconfig": { "jsx": "react-jsx" } }] },
   "moduleNameMapper": {
     "^@/(.*)$": "<rootDir>/src/$1",
