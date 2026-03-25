@@ -1,5 +1,5 @@
 'use client';
-import { Bell, Plus, Search, User, Settings, LogOut, Menu } from 'lucide-react';
+import { Bell, Plus, Search, User, Settings, LogOut, Menu, Command } from 'lucide-react';
 import { useSidebar } from '@/hooks/useSidebar';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { cn } from '@/lib/utils';
@@ -31,89 +31,103 @@ export function TopBar() {
   const initials = getInitials(user?.full_name, user?.email);
 
   return (
-    <header className="h-16 bg-white/80 backdrop-blur-xl border-b border-slate-100 flex items-center gap-4 px-4 lg:px-8 shrink-0 sticky top-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+    <header className="h-24 bg-white/60 backdrop-blur-2xl border-b border-slate-100/50 flex items-center gap-8 px-8 lg:px-12 shrink-0 sticky top-0 z-30 shadow-soft">
       <button 
         onClick={toggleMobile}
-        className="lg:hidden p-2 text-slate-500 hover:bg-slate-50 rounded-xl shrink-0 transition-colors"
+        className="lg:hidden p-3 text-slate-500 hover:bg-white hover:shadow-premium rounded-2xl shrink-0 transition-all active:scale-95 border border-transparent hover:border-slate-100"
       >
-        <Menu size={20} />
+        <Menu size={24} />
       </button>
 
-      <button
-        onClick={open}
-        className={cn(
-          'flex items-center gap-3 px-4 py-2 rounded-xl border border-slate-200 transition-all duration-200',
-          'text-sm text-slate-400 bg-slate-50/50 hover:bg-white hover:border-slate-300 hover:shadow-md',
-          'flex-1 max-w-md text-left group'
-        )}
-      >
-        <Search size={16} className="group-hover:text-accent transition-colors" />
-        <span className="flex-1 font-medium">Search cases, documents, or team members…</span>
-        <kbd className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-[10px] font-mono font-bold text-slate-400 shadow-sm">
-          <span className="text-xs">⌘</span>K
-        </kbd>
-      </button>
+      <div className="flex-1 flex items-center">
+        <button
+          onClick={open}
+          className={cn(
+            'flex items-center gap-5 px-6 py-3 rounded-[1.5rem] border border-slate-200/60 transition-all duration-500',
+            'text-sm text-slate-400 bg-white/40 hover:bg-white hover:border-slate-900/10 hover:shadow-premium',
+            'flex-1 max-w-2xl text-left group overflow-hidden relative'
+          )}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-blue-500/5 to-blue-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+          <Search size={20} strokeWidth={2.5} className="group-hover:text-slate-900 group-hover:scale-110 transition-all duration-500 relative z-10" />
+          <span className="flex-1 font-bold tracking-tight text-slate-400 group-hover:text-slate-600 transition-colors relative z-10">Search matters, documents, or legal intelligence…</span>
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-100 rounded-xl shadow-premium relative z-10 group-hover:border-slate-200 transition-colors">
+            <Command size={11} strokeWidth={3} className="text-slate-400" />
+            <span className="text-[10px] font-black text-slate-400">K</span>
+          </div>
+        </button>
+      </div>
 
-      <div className="flex items-center gap-4 ml-auto">
-        <button className="relative p-2.5 text-slate-400 hover:text-slate-900 transition-all rounded-xl hover:bg-slate-50 group">
-          <Bell size={20} className="group-hover:rotate-12 transition-transform" />
-          <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-accent rounded-full border-2 border-white shadow-sm" />
+      <div className="flex items-center gap-8 ml-auto">
+        <button className="relative p-3.5 text-slate-400 hover:text-slate-900 transition-all rounded-2xl hover:bg-white group border border-transparent hover:border-slate-100 shadow-sm hover:shadow-premium">
+          <Bell size={24} strokeWidth={2.5} className="group-hover:rotate-12 transition-transform duration-500" />
+          <span className="absolute top-3.5 right-3.5 w-3 h-3 bg-blue-600 rounded-full border-2 border-white shadow-glow animate-pulse" />
         </button>
         
-        <button className="hidden sm:flex items-center gap-2 bg-slate-900 text-white font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-widest shadow-lg shadow-slate-900/10 hover:shadow-slate-900/20 hover:-translate-y-0.5 active:translate-y-0 transition-all">
-          <Plus size={16} />
-          New Case
-        </button>
-        
-        <div className="ml-2 pl-6 border-l border-slate-100 h-8 flex items-center">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="focus:outline-none group">
-              <div className="flex items-center gap-3 cursor-pointer">
-                <Avatar className="h-9 w-9 ring-4 ring-transparent group-hover:ring-slate-50 transition-all border border-slate-200">
-                  <AvatarImage src={user?.avatar_url} alt={user?.full_name || 'User'} />
-                  <AvatarFallback className="bg-slate-100 text-slate-600 text-xs font-bold uppercase">
+        <div className="h-10 w-px bg-slate-100/50" />
+
+        <DropdownMenu>
+          <DropdownMenuTrigger className="focus:outline-none group">
+            <div className="flex items-center gap-5 cursor-pointer">
+              <div className="hidden lg:flex flex-col items-end text-right">
+                <span className="text-base font-black text-slate-900 leading-none group-hover:text-blue-600 transition-colors tracking-tighter">{user?.full_name || user?.email?.split('@')[0] || 'Counsel'}</span>
+                <span className="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] mt-2 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-glow" />
+                  {user?.role?.replace('_', ' ')} Registry
+                </span>
+              </div>
+              <div className="relative p-1 rounded-[1.5rem] border border-transparent group-hover:border-slate-100 transition-all duration-500 group-hover:bg-white group-hover:shadow-premium">
+                <Avatar className="h-12 w-12 rounded-[1.25rem] border-2 border-white shadow-premium overflow-hidden group-hover:scale-105 duration-500">
+                  <AvatarImage src={user?.avatar_url} alt={user?.full_name || 'User'} className="rounded-[1.25rem]" />
+                  <AvatarFallback className="bg-slate-950 text-white text-[11px] font-black uppercase rounded-[1.25rem]">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="hidden lg:flex flex-col items-start text-left">
-                  <span className="text-sm font-bold text-slate-900 leading-none group-hover:text-accent transition-colors">{user?.full_name || 'Counsel'}</span>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">{user?.role?.replace('_', ' ')}</span>
-                </div>
               </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 mt-3 p-1.5 rounded-2xl shadow-premium border-slate-100 animate-in fade-in zoom-in-95 duration-200">
-              <DropdownMenuLabel className="font-normal p-3">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-bold leading-none text-slate-900">{user?.full_name || 'User Profile'}</p>
-                  <p className="text-xs leading-none text-slate-400 truncate font-medium mt-1">
-                    {user?.email}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-slate-50" />
-              <DropdownMenuItem asChild className="cursor-pointer py-2.5 px-3 rounded-xl focus:bg-slate-50">
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80 mt-6 p-3 rounded-[2.5rem] shadow-premium border-slate-100/50 animate-in fade-in zoom-in-95 duration-500 backdrop-blur-xl bg-white/90">
+            <DropdownMenuLabel className="font-normal p-6 pb-4">
+              <div className="flex flex-col space-y-2">
+                <p className="text-base font-black leading-none text-slate-900 tracking-tighter">{user?.full_name || 'User Profile'}</p>
+                <p className="text-[11px] leading-none text-slate-400 truncate font-black mt-1 uppercase tracking-[0.1em]">
+                  {user?.email}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator className="bg-slate-100/50 mx-4 my-2" />
+            <div className="p-2 space-y-1">
+              <DropdownMenuItem asChild className="cursor-pointer py-4 px-5 rounded-[1.5rem] focus:bg-slate-50 transition-all group/item">
                 <Link href="/settings" className="flex items-center w-full">
-                  <User className="mr-3 h-4 w-4 text-slate-400" />
-                  <span className="text-sm font-semibold text-slate-700">My Profile</span>
+                  <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center mr-4 border border-slate-100 group-hover/item:bg-white group-hover/item:shadow-sm transition-all">
+                    <User className="h-5 w-5 text-slate-600" strokeWidth={2.5} />
+                  </div>
+                  <span className="text-[13px] font-black text-slate-700 uppercase tracking-widest">My Identity</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer py-2.5 px-3 rounded-xl focus:bg-slate-50">
+              <DropdownMenuItem asChild className="cursor-pointer py-4 px-5 rounded-[1.5rem] focus:bg-slate-50 transition-all group/item">
                 <Link href="/settings" className="flex items-center w-full">
-                  <Settings className="mr-3 h-4 w-4 text-slate-400" />
-                  <span className="text-sm font-semibold text-slate-700">Settings</span>
+                  <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center mr-4 border border-slate-100 group-hover/item:bg-white group-hover/item:shadow-sm transition-all">
+                    <Settings className="h-5 w-5 text-slate-600" strokeWidth={2.5} />
+                  </div>
+                  <span className="text-[13px] font-black text-slate-700 uppercase tracking-widest">Global Registry</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuSeparator className="bg-slate-50" />
+            </div>
+            <DropdownMenuSeparator className="bg-slate-100/50 mx-4 my-2" />
+            <div className="p-2">
               <DropdownMenuItem 
                 onClick={signOut} 
-                className="cursor-pointer py-2.5 px-3 rounded-xl text-red-600 focus:text-red-700 focus:bg-red-50 transition-colors"
+                className="cursor-pointer py-4 px-5 rounded-[1.5rem] text-rose-600 focus:text-rose-700 focus:bg-rose-50 transition-all font-black group/logout"
               >
-                <LogOut className="mr-3 h-4 w-4" />
-                <span className="text-sm font-bold">Sign out</span>
+                <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center mr-4 border border-rose-100 group-hover/logout:bg-rose-100 transition-all">
+                  <LogOut className="h-5 w-5" strokeWidth={2.5} />
+                </div>
+                <span className="text-[13px] font-black uppercase tracking-widest">Terminate Session</span>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
