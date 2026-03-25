@@ -4,7 +4,12 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 import { USER_ADMIN, USER_LAWYER, USER_PARALEGAL, USER_CLIENT } from '../../mocks/factories';
 
 function buildContext(user: any, handlerRoles?: string[]) {
-  const reflector = { getAllAndOverride: jest.fn().mockReturnValue(handlerRoles) } as unknown as Reflector;
+  const reflector = { 
+    getAllAndOverride: jest.fn((key: string) => {
+      if (key === 'roles') return handlerRoles;
+      return undefined;
+    }) 
+  } as unknown as Reflector;
   const guard = new RolesGuard(reflector);
   const ctx = {
     getHandler: () => ({}),
