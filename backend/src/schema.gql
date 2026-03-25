@@ -105,6 +105,9 @@ input CreateClientInput {
 }
 
 input CreateTenantInput {
+  admin_email: String!
+  admin_name: String!
+  admin_password: String!
   name: String!
   slug: String!
 }
@@ -113,6 +116,7 @@ input CreateUserInput {
   email: String!
   full_name: String!
   password: String!
+  password_reset_required: Boolean
   role: String!
 }
 
@@ -155,6 +159,7 @@ type Mutation {
   activateTenant(id: ID!): Tenant!
   archiveCase(input: ArchiveCaseInput!, tenantId: String): Archive!
   assignTask(input: AssignTaskInput!, tenantId: String): Task!
+  changePassword(newPassword: String!): UserEntity!
   createCase(input: CreateCaseInput!, tenantId: String): Case!
   createClient(input: CreateClientInput!, tenantId: String): Client!
   createTenant(input: CreateTenantInput!): Tenant!
@@ -292,6 +297,7 @@ type UserEntity {
   email: String!
   full_name: String
   id: ID!
+  password_reset_required: Boolean!
   permissions: [String!]
   role: String!
   tenant_id: String!
