@@ -44,6 +44,8 @@ interface Me {
   avatar_url?: string;
 }
 
+import { PageHeader } from '@/components/shared/PageHeader';
+
 export default function SettingsPage() {
   const router = useRouter();
   const { data, loading } = useQuery<{ me: Me }>(GET_ME);
@@ -91,22 +93,20 @@ export default function SettingsPage() {
   const me = data?.me;
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-[1400px] mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <SettingsIcon size={24} className="text-accent" /> System Preferences
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium">Configure your professional identity and workspace behavior.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge variant="outline" className="gap-1.5 px-3 py-1 border-slate-100 bg-white text-[10px] font-black uppercase tracking-widest shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Authenticated
+    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
+      <PageHeader 
+        title="System Preferences"
+        subtitle="User Administration"
+        description="Configure your professional identity, alert protocols, and firm security behavior."
+        icon={SettingsIcon}
+        actions={
+          <Badge variant="outline" className="gap-2 px-4 py-2 border-slate-100 bg-white/50 backdrop-blur-sm text-[10px] font-black uppercase tracking-widest shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-glow" />
+            Registry Authenticated
           </Badge>
-        </div>
-      </div>
+        }
+      />
+
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Main Settings Area */}
@@ -114,7 +114,7 @@ export default function SettingsPage() {
           <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
             <div className="p-8 border-b border-slate-50 flex items-center justify-between">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <UserCircle size={14} className="text-accent" /> Professional Identity
+                <UserCircle size={14} className="text-blue-600" /> Professional Identity
               </h3>
               <Badge variant="outline" className="text-[9px] font-black uppercase border-slate-100">Profile Data</Badge>
             </div>
@@ -141,11 +141,11 @@ export default function SettingsPage() {
                     <div className="relative group">
                       <Avatar className="h-24 w-24 rounded-3xl border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-500">
                         <AvatarImage src={avatarUrl} className="rounded-3xl" />
-                        <AvatarFallback className="bg-slate-900 text-accent text-2xl font-black rounded-3xl">
+                        <AvatarFallback className="bg-slate-900 text-blue-600 text-2xl font-black rounded-3xl">
                           {(fullName || me?.email || '?')[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <button type="button" className="absolute -bottom-2 -right-2 p-2 bg-white rounded-xl shadow-lg border border-slate-100 text-slate-400 hover:text-accent transition-colors">
+                      <button type="button" className="absolute -bottom-2 -right-2 p-2 bg-white rounded-xl shadow-lg border border-slate-100 text-slate-400 hover:text-blue-600 transition-colors">
                         <Camera size={16} />
                       </button>
                     </div>
@@ -156,7 +156,7 @@ export default function SettingsPage() {
                       </p>
                       <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-2">
                         {me && (
-                          <Badge className="bg-slate-900 text-accent px-3 py-1 h-6 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-slate-200">
+                          <Badge className="bg-slate-900 text-blue-600 px-3 py-1 h-6 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-slate-200">
                             {ROLE_META[me.role].label}
                           </Badge>
                         )}
@@ -204,7 +204,7 @@ export default function SettingsPage() {
           <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
             <div className="p-8 border-b border-slate-50 flex items-center justify-between">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <Bell size={14} className="text-accent" /> Alert Protocols
+                <Bell size={14} className="text-blue-600" /> Alert Protocols
               </h3>
             </div>
             <CardContent className="p-8 space-y-6">
@@ -238,7 +238,7 @@ export default function SettingsPage() {
           {/* Security Summary */}
           <Card className="border-none shadow-premium bg-slate-900 text-white rounded-[2.5rem] overflow-hidden">
             <CardContent className="p-8">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-accent mb-6 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-blue-600 mb-6 shadow-inner">
                 <Fingerprint size={24} />
               </div>
               <h3 className="text-lg font-black text-white leading-none">Access Control</h3>
@@ -246,7 +246,7 @@ export default function SettingsPage() {
               
               <div className="mt-8 space-y-4">
                 <div className="p-4 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-4 group hover:bg-white/[0.08] transition-all cursor-default">
-                  <ShieldCheck className="text-accent" size={18} />
+                  <ShieldCheck className="text-blue-600" size={18} />
                   <div>
                     <p className="text-xs font-black text-white uppercase tracking-tight">Active Firewall</p>
                     <p className="text-[10px] text-slate-500 font-medium">Tenant Isolation Verified</p>
@@ -312,17 +312,17 @@ export default function SettingsPage() {
           <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
              <div className="p-6 border-b border-slate-50">
                <h3 className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                 <Shield size={12} className="text-accent" /> Compliance & Legal
+                 <Shield size={12} className="text-blue-600" /> Compliance & Legal
                </h3>
              </div>
              <CardContent className="p-6 space-y-4">
                 <a href="/privacy" className="flex items-center justify-between group hover:bg-slate-50 p-2 rounded-lg transition-all">
                   <span className="text-[11px] font-bold text-slate-600 group-hover:text-slate-900">Privacy Policy</span>
-                  <ExternalLink size={12} className="text-slate-300 group-hover:text-accent" />
+                  <ExternalLink size={12} className="text-slate-300 group-hover:text-blue-600" />
                 </a>
                 <a href="/terms" className="flex items-center justify-between group hover:bg-slate-50 p-2 rounded-lg transition-all">
                   <span className="text-[11px] font-bold text-slate-600 group-hover:text-slate-900">Terms of Service</span>
-                  <ExternalLink size={12} className="text-slate-300 group-hover:text-accent" />
+                  <ExternalLink size={12} className="text-slate-300 group-hover:text-blue-600" />
                 </a>
              </CardContent>
           </Card>
