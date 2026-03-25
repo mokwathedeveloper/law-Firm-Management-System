@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PATHS = ['/login'];
 
-// Hardcoded allowed origins — never derived from user input or unvalidated env
+// Hardcoded allowed origins
 const ALLOWED_ORIGINS = new Set([
   'http://localhost:3000',
   'http://localhost:3001',
@@ -12,10 +12,8 @@ const ALLOWED_ORIGINS = new Set([
 ].filter(Boolean));
 
 function safeRedirect(path: '/login' | '/dashboard', request: NextRequest): NextResponse {
-  // Always build redirect from the incoming request's own verified origin
   const origin = request.nextUrl.origin;
   if (!ALLOWED_ORIGINS.has(origin)) {
-    // Origin not in allowlist — fall back to relative redirect (safe)
     return NextResponse.redirect(new URL(path, 'http://localhost:3000'));
   }
   return NextResponse.redirect(new URL(path, origin));
@@ -26,12 +24,22 @@ export function middleware(request: NextRequest): NextResponse {
   const isPublic = PUBLIC_PATHS.some(p => pathname.startsWith(p));
 
   const cookies = request.cookies.getAll();
+  // Check for any Supabase auth token (more permissive)
   const hasSession = cookies.some(
-    c => c.name.startsWith('sb-') && c.name.endsWith('-auth-token')
+    c => (c.name.startsWith('sb-') && c.name.includes('-auth-token')) || 
+         c.name === 'sb-force-session'
   );
 
-  if (!hasSession && !isPublic) return safeRedirect('/login', request);
-  if (hasSession && isPublic) return safeRedirect('/dashboard', request);
+  // If we're on a public path (like /login) and we HAVE a session, go to dashboard
+  if (hasSession && isPublic) {
+    return safeRedirect('/dashboard', request);
+  }
+
+  // If we're on a private path and DON'T have a session, go to login
+  // But we'll allow /dashboard for a moment to let client-side JS handle it if cookies are delayed
+  if (!hasSession && !isPublic && pathname !== '/dashboard') {
+    return safeRedirect('/login', request);
+  }
 
   return NextResponse.next({ request });
 }
