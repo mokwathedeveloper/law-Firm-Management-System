@@ -3,6 +3,7 @@ import { DocumentsResolver } from '../../documents/documents.resolver';
 import { DocumentsService } from '../../documents/documents.service';
 import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { NotArchivedGuard } from '../../common/guards/not-archived.guard';
 import { Reflector } from '@nestjs/core';
 import { MOCK_DOCUMENT, USER_LAWYER, TENANT_A } from '../mocks/factories';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
@@ -28,6 +29,7 @@ describe('DocumentsResolver (integration)', () => {
     })
       .overrideGuard(GqlAuthGuard).useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(NotArchivedGuard).useValue({ canActivate: () => true })
       .compile();
 
     resolver = module.get<DocumentsResolver>(DocumentsResolver);
@@ -70,7 +72,7 @@ describe('DocumentsResolver (integration)', () => {
   describe('caseDocuments query', () => {
     it('returns documents scoped to case and tenant', async () => {
       mockDocumentsService.getCaseDocuments.mockResolvedValue([MOCK_DOCUMENT]);
-      const result = await resolver.caseDocuments('case-0001', 50, 0, USER_LAWYER);
+      const result = await resolver.caseDocuments('case-0001', USER_LAWYER, 50, 0);
       expect(mockDocumentsService.getCaseDocuments).toHaveBeenCalledWith('case-0001', TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
     });
