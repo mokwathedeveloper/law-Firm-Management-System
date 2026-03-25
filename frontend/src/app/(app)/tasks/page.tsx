@@ -23,6 +23,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
+import { PageHeader } from '@/components/shared/PageHeader';
+
 export default function TasksPage() {
   const { data, loading } = useQuery(GET_TASKS);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -39,35 +41,34 @@ export default function TasksPage() {
   }, [tasks]);
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-[1400px] mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <Kanban size={24} className="text-accent" /> Task Board
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium">Coordinate assignments, track progress, and manage legal workflows.</p>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <div className="relative group hidden sm:block">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-accent transition-colors" />
-            <input 
-              placeholder="Deep search tasks..." 
-              className="h-11 pl-11 pr-4 w-64 bg-white border border-slate-200 rounded-xl text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
-            />
-          </div>
-          <Button variant="outline" className="gap-2 h-11 rounded-xl px-5 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all">
-            <Filter size={16} /> Filters
-          </Button>
-          <PermissionGate permission="task:create">
-            <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-xl bg-slate-900 text-white hover:bg-slate-800 h-11 rounded-xl px-6">
-              <Plus size={18} />
-              <span className="text-xs uppercase tracking-widest font-black">Assign Task</span>
+    <div className="space-y-12 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
+      <PageHeader 
+        title="Active Docket"
+        subtitle="Task Management"
+        description="Coordinate assignments, track progress, and manage legal workflows across the firm registry."
+        icon={CheckSquare}
+        actions={
+          <>
+            <div className="relative group hidden sm:block">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
+              <input 
+                placeholder="Deep search tasks..." 
+                className="h-14 pl-12 pr-4 w-64 bg-white/50 border border-slate-200 rounded-[1.25rem] text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600 transition-all shadow-sm"
+              />
+            </div>
+            <Button variant="outline" className="gap-2 h-14 rounded-[1.25rem] px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-white hover:shadow-premium transition-all">
+              <Filter size={16} /> Filters
             </Button>
-          </PermissionGate>
-        </div>
-      </div>
+            <PermissionGate permission="task:create">
+              <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-2xl bg-slate-950 text-white hover:bg-slate-900 h-14 rounded-[1.25rem] px-8 font-black text-[10px] uppercase tracking-widest transition-all hover:-translate-y-1 active:translate-y-0">
+                <Plus size={18} strokeWidth={3} />
+                Assign Task
+              </Button>
+            </PermissionGate>
+          </>
+        }
+      />
+
 
       {/* Task Insight Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-6">
@@ -113,12 +114,12 @@ export default function TasksPage() {
         <Card className="border-none shadow-premium bg-slate-900 text-white p-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-accent/10 rounded-full blur-3xl -mr-8 -mt-8" />
           <div className="relative z-10">
-            <div className="p-2.5 rounded-xl bg-white/10 text-accent shadow-inner border border-white/5 w-fit">
-              <Clock size={18} />
+            <div className="p-2.5 rounded-xl bg-white/10 text-blue-600 shadow-inner border border-white/5 w-fit">
+              <Activity size={18} />
             </div>
             <div className="mt-4">
-              <p className="text-3xl font-black text-white leading-none tracking-tighter">4.8h</p>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Avg Completion Time</p>
+              <p className="text-3xl font-black text-white leading-none tracking-tighter">Active</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Registry Lifecycle</p>
             </div>
           </div>
         </Card>
@@ -126,7 +127,7 @@ export default function TasksPage() {
 
       {loading ? (
         <div className="py-20 text-center flex flex-col items-center gap-4">
-          <Activity size={40} className="text-accent animate-pulse" />
+          <Activity size={40} className="text-blue-600 animate-pulse" />
           <p className="text-slate-400 font-black uppercase tracking-widest text-xs">Synchronizing Task Registry...</p>
         </div>
       ) : (
