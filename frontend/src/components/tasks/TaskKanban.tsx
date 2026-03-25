@@ -37,6 +37,7 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const COLUMNS: { id: TaskStatus; label: string }[] = [
   { id: 'TODO', label: 'To Do' },
@@ -57,52 +58,63 @@ function TaskCard({ task, isDragging, onClick }: { task: Task; isDragging?: bool
   };
 
   return (
-    <Card
+    <div
       ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}
       onClick={onClick}
       className={cn(
-        "cursor-grab active:cursor-grabbing mb-3 group hover:border-accent/50 transition-all shadow-sm select-none",
-        isDragging && "opacity-50 ring-2 ring-accent"
+        "bg-white rounded-2xl border border-slate-100 p-5 mb-4 shadow-premium hover:shadow-premium-hover transition-all duration-300 cursor-grab active:cursor-grabbing select-none group",
+        isDragging && "opacity-50 ring-4 ring-blue-600/10 border-blue-600/30"
       )}
     >
-      <CardContent className="p-4 space-y-3">
-        <div className="flex justify-between items-start gap-2">
-          <h4 className="text-sm font-semibold text-slate-900 leading-snug group-hover:text-accent transition-colors">
+      <div className="space-y-4">
+        <div className="flex justify-between items-start gap-3">
+          <h4 className="text-[13px] font-black text-slate-900 leading-snug group-hover:text-blue-600 transition-colors tracking-tight">
             {task.title}
           </h4>
-          <Badge variant={task.priority === 'URGENT' ? 'destructive' : 'secondary'} className="uppercase text-[9px] px-1.5 py-0">
+          <Badge 
+            variant={task.priority === 'URGENT' ? 'destructive' : 'secondary'} 
+            className="shrink-0 h-5 px-2 text-[8px] border-none shadow-sm"
+          >
             {task.priority.toLowerCase()}
           </Badge>
         </div>
 
         {task.description && (
-          <p className="text-xs text-slate-500 line-clamp-2">{task.description}</p>
+          <p className="text-[11px] text-slate-400 font-medium line-clamp-2 leading-relaxed">
+            {task.description}
+          </p>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-slate-50 mt-2">
-          <div className="flex items-center gap-2 text-slate-400">
+        <div className="flex items-center justify-between pt-4 border-t border-slate-50 mt-2">
+          <div className="flex items-center gap-3">
             {task.due_date && (
-              <div className="flex items-center gap-1 text-[10px] font-medium">
-                <Calendar size={10} />
+              <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                <Calendar size={12} className="text-blue-500/50" strokeWidth={2.5} />
                 {format(new Date(task.due_date), 'MMM d')}
               </div>
             )}
-            <div className="flex items-center gap-1 text-[10px]">
-              <MessageSquare size={10} />
+            <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
+              <MessageSquare size={12} className="text-slate-300" strokeWidth={2.5} />
               <span>{task.feedback ? 1 : 0}</span>
             </div>
           </div>
-          <div className="w-5 h-5 rounded-full bg-slate-100 border border-white flex items-center justify-center text-[10px] font-bold text-slate-500">
-            {task.assignee_id ? 'JD' : <User size={10} />}
+          <div className="flex -space-x-2">
+             <Avatar className="h-6 w-6 border-2 border-white shadow-sm rounded-lg">
+                <AvatarImage src={task.assigned_to?.avatar_url} className="rounded-lg" />
+                <AvatarFallback className="bg-slate-900 text-blue-500 text-[8px] font-black">
+                  {task.assigned_to?.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??'}
+                </AvatarFallback>
+             </Avatar>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
+
 
 export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
   const [tasks, setTasks] = useState<Task[]>(propTasks);
@@ -223,12 +235,12 @@ export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
                 </DrawerTitle>
                 <DrawerDescription className="flex items-center gap-4 mt-2">
                   <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                    <Clock size={14} className="text-accent" />
+                    <Clock size={14} className="text-blue-600" />
                     Due {selectedTask.due_date ? format(new Date(selectedTask.due_date), 'PPP') : 'No deadline'}
                   </span>
                   <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                    <User size={14} className="text-accent" />
-                    Assigned to JD
+                    <User size={14} className="text-blue-600" />
+                    Assigned to {selectedTask.assigned_to?.full_name || 'Unassigned'}
                   </span>
                 </DrawerDescription>
               </DrawerHeader>
