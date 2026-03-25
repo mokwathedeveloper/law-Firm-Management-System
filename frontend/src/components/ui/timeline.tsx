@@ -30,7 +30,7 @@ const TimelineItem = React.forwardRef<HTMLDivElement, TimelineItemProps>(
     >
       <div className={cn(
         "absolute -left-[11px] top-0 flex h-5 w-5 items-center justify-center rounded-full border-2 bg-background shadow-sm",
-        active ? "border-accent text-accent" : "border-muted text-muted-foreground"
+        active ? "border-accent text-blue-600" : "border-muted text-muted-foreground"
       )}>
         {icon || <div className="h-1.5 w-1.5 rounded-full bg-current" />}
       </div>
