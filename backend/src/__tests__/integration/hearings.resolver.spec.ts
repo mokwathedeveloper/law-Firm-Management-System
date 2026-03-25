@@ -3,6 +3,7 @@ import { HearingsResolver } from '../../hearings/hearings.resolver';
 import { HearingsService } from '../../hearings/hearings.service';
 import { GqlAuthGuard } from '../../common/guards/gql-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { NotArchivedGuard } from '../../common/guards/not-archived.guard';
 import { Reflector } from '@nestjs/core';
 import { MOCK_HEARING, USER_LAWYER, USER_PARALEGAL, TENANT_A } from '../mocks/factories';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
@@ -27,6 +28,7 @@ describe('HearingsResolver (integration)', () => {
     })
       .overrideGuard(GqlAuthGuard).useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(NotArchivedGuard).useValue({ canActivate: () => true })
       .compile();
 
     resolver = module.get<HearingsResolver>(HearingsResolver);
@@ -35,15 +37,15 @@ describe('HearingsResolver (integration)', () => {
   describe('upcomingHearings query', () => {
     it('returns hearings scoped to tenant', async () => {
       mockHearingsService.getUpcoming.mockResolvedValue([MOCK_HEARING]);
-      const result = await resolver.upcomingHearings(USER_LAWYER);
-      expect(mockHearingsService.getUpcoming).toHaveBeenCalledWith(TENANT_A);
+      const result = await resolver.upcomingHearings(USER_LAWYER, 50, 0);
+      expect(mockHearingsService.getUpcoming).toHaveBeenCalledWith(TENANT_A, 50, 0);
       expect(result).toHaveLength(1);
       expect((result[0] as any).tenant_id).toBe(TENANT_A);
     });
 
     it('returns empty array when no upcoming hearings', async () => {
       mockHearingsService.getUpcoming.mockResolvedValue([]);
-      const result = await resolver.upcomingHearings(USER_LAWYER);
+      const result = await resolver.upcomingHearings(USER_LAWYER, 50, 0);
       expect(result).toEqual([]);
     });
   });
