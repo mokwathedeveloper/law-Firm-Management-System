@@ -68,7 +68,7 @@ export default function DocumentsPage() {
       sortable: true,
       render: (d: any) => (
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-accent shadow-lg shadow-slate-200 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-blue-600 shadow-lg shadow-slate-200 shrink-0">
             <FileText size={18} />
           </div>
           <div className="min-w-0">
@@ -94,7 +94,7 @@ export default function DocumentsPage() {
       render: (d: any) => (
         d.case ? (
           <Link href={`/cases/${d.case_id}`} className="group block max-w-[200px]">
-            <p className="text-[11px] font-black text-slate-700 group-hover:text-accent transition-colors truncate uppercase tracking-widest">{d.case.title}</p>
+            <p className="text-[11px] font-black text-slate-700 group-hover:text-blue-600 transition-colors truncate uppercase tracking-widest">{d.case.title}</p>
             <p className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-tighter mt-0.5">{d.case.case_number}</p>
           </Link>
         ) : <span className="text-slate-300 text-xs font-bold italic">— Unlinked —</span>
@@ -124,10 +124,10 @@ export default function DocumentsPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 rounded-2xl shadow-premium border-slate-100 p-1.5 animate-in fade-in zoom-in-95 duration-200">
               <DropdownMenuItem onClick={() => handleAction(d.id, 'view')} className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-slate-700">
-                <Eye className="mr-3 h-4 w-4 text-accent" /> Secure Preview
+                <Eye className="mr-3 h-4 w-4 text-blue-600" /> Secure Preview
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleAction(d.id, 'download')} className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-slate-700">
-                <Download className="mr-3 h-4 w-4 text-accent" /> Master Download
+                <Download className="mr-3 h-4 w-4 text-blue-600" /> Master Download
               </DropdownMenuItem>
               <div className="h-px bg-slate-50 my-1" />
               <DropdownMenuItem className="rounded-xl py-2.5 cursor-pointer font-bold text-xs text-red-600 focus:text-red-700 focus:bg-red-50">
@@ -146,13 +146,13 @@ export default function DocumentsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <ShieldCheck size={24} className="text-accent" /> Digital Evidence Vault
+            <ShieldCheck size={24} className="text-blue-600" /> Digital Evidence Vault
           </h1>
           <p className="text-slate-500 text-sm mt-1 font-medium">Cross-matter document management and secure legal repository.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative group hidden sm:block">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-accent transition-colors" />
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
             <input 
               placeholder="Deep search registry..." 
               className="h-11 pl-11 pr-4 w-64 bg-white border border-slate-200 rounded-xl text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
