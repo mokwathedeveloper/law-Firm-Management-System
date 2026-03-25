@@ -40,7 +40,9 @@ describe('ActivitiesService', () => {
 
   describe('getForCase', () => {
     it('queries activities scoped to case and tenant', async () => {
-      supabase._chain.limit.mockResolvedValue({ data: [], error: null });
+      supabase._chain.then.mockImplementation((onFulfilled: any) => {
+        return Promise.resolve({ data: [], error: null }).then(onFulfilled);
+      });
       await service.getForCase('case-001', TENANT_A);
 
       expect(supabase._chain.eq).toHaveBeenCalledWith('case_id', 'case-001');
@@ -48,7 +50,9 @@ describe('ActivitiesService', () => {
     });
 
     it('throws when supabase returns error', async () => {
-      supabase._chain.limit.mockResolvedValue({ data: null, error: { message: 'DB error' } });
+      supabase._chain.then.mockImplementation((onFulfilled: any) => {
+        return Promise.resolve({ data: null, error: { message: 'DB error' } }).then(onFulfilled);
+      });
       await expect(service.getForCase('case-001', TENANT_A)).rejects.toMatchObject({ message: 'DB error' });
     });
   });
