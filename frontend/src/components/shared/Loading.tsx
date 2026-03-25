@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Loader2, Scale } from 'lucide-react';
 
 export function Spinner({ className, size = 24 }: { className?: string; size?: number }) {
-  return <Loader2 className={cn('animate-spin text-accent', className)} size={size} />;
+  return <Loader2 className={cn('animate-spin text-blue-600', className)} size={size} />;
 }
 
 export function FullPageLoading() {
@@ -11,7 +11,7 @@ export function FullPageLoading() {
     <div className="fixed inset-0 bg-white/80 backdrop-blur-md z-[100] flex flex-col items-center justify-center animate-in fade-in duration-500">
       <div className="relative">
         <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shadow-2xl shadow-primary/20 animate-bounce">
-          <Scale className="text-accent" size={32} />
+          <Scale className="text-blue-600" size={32} />
         </div>
         <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex gap-1">
           <div className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:-0.3s]" />
