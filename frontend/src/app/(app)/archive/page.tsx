@@ -22,6 +22,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
+import { PageHeader } from '@/components/shared/PageHeader';
+
 export default function ArchivePage() {
   const { data, loading } = useQuery(GET_ARCHIVED_CASES);
   const archived = data?.archivedCases ?? [];
@@ -32,23 +34,23 @@ export default function ArchivePage() {
       header: 'Historical Record', 
       sortable: true,
       render: (a: any) => (
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-300 border border-slate-100 shrink-0">
-            <Database size={18} />
+        <div className="flex items-center gap-5 py-2">
+          <div className="w-12 h-12 rounded-[1.25rem] bg-slate-50 flex items-center justify-center text-slate-300 border border-slate-100 shrink-0 group-hover:text-blue-600 group-hover:border-blue-100 transition-colors shadow-sm">
+            <Database size={20} strokeWidth={2.5} />
           </div>
-          <div className="min-w-0 pt-0.5">
-            <p className="text-[13px] font-black text-slate-900 truncate tracking-tight uppercase tracking-widest">{a.case?.title}</p>
-            <p className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-tighter mt-0.5">{a.case?.case_number}</p>
+          <div className="min-w-0">
+            <p className="text-[15px] font-black text-slate-900 truncate tracking-tighter uppercase">{a.case?.title}</p>
+            <p className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-[0.2em] mt-1.5">{a.case?.case_number}</p>
           </div>
         </div>
       ) 
     },
     { 
       key: 'reason', 
-      header: 'Closure Rationale', 
+      header: 'Archival Rationale', 
       render: (a: any) => (
-        <div className="max-w-[300px]">
-          <span className="text-[11px] text-slate-500 font-bold leading-relaxed italic truncate block">
+        <div className="max-w-[340px]">
+          <span className="text-[11px] text-slate-500 font-bold leading-relaxed italic line-clamp-2">
             "{a.reason || 'Standard system archival procedure.'}"
           </span>
         </div>
@@ -56,13 +58,18 @@ export default function ArchivePage() {
     },
     { 
       key: 'archived_at', 
-      header: 'Archival Date', 
+      header: 'Registration Date', 
       sortable: true,
       render: (a: any) => (
-        <div className="flex flex-col">
-          <span className="text-xs font-black text-slate-700">{format(new Date(a.archived_at), 'MMM d, yyyy')}</span>
-          <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter mt-0.5 flex items-center gap-1">
-            <History size={10} /> {format(new Date(a.archived_at), 'HH:mm')}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+             <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+             <span className="text-xs font-black text-slate-900 uppercase tracking-tighter">
+                {format(new Date(a.archived_at), 'MMM d, yyyy')}
+             </span>
+          </div>
+          <span className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] ml-3.5">
+            Legacy Indexing
           </span>
         </div>
       ) 
@@ -71,14 +78,14 @@ export default function ArchivePage() {
       key: 'actions', 
       header: '', 
       render: (a: any) => (
-        <div className="flex justify-end gap-2">
-          <Button asChild variant="ghost" size="icon" className="h-9 w-9 text-slate-300 hover:text-accent rounded-xl hover:bg-slate-50 transition-all">
+        <div className="flex justify-end gap-3">
+          <Button asChild variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-slate-100 hover:text-blue-600 shadow-sm transition-all">
             <Link href={`/cases/${a.case_id}`}>
-              <ArrowUpRight size={18} />
+              <ArrowUpRight size={18} strokeWidth={2.5} />
             </Link>
           </Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-300 hover:text-slate-900 rounded-xl hover:bg-slate-50 transition-all">
-            <MoreHorizontal size={18} />
+          <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-slate-100 shadow-sm transition-all">
+            <MoreHorizontal size={18} strokeWidth={2.5} />
           </Button>
         </div>
       ) 
@@ -86,38 +93,38 @@ export default function ArchivePage() {
   ], []);
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-[1400px] mx-auto pb-12">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <Archive size={24} className="text-slate-400" /> Case Archives
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium">Secure historical records of closed litigation and retired matters.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative group hidden sm:block">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-accent transition-colors" />
-            <input 
-              placeholder="Search legacy records..." 
-              className="h-11 pl-11 pr-4 w-64 bg-white border border-slate-200 rounded-xl text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
-            />
-          </div>
-          <Button variant="outline" className="gap-2 h-11 rounded-xl px-5 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all text-slate-500">
-            <FileArchive size={16} /> Data Export
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
+      <PageHeader 
+        title="Matter Archives"
+        subtitle="Legacy Registry"
+        description="Secure historical records of closed litigation, retired advisory mandates, and finalized arbitration matters."
+        icon={Archive}
+        actions={
+          <>
+            <div className="relative group hidden sm:block">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
+              <input 
+                placeholder="Search legacy records..." 
+                className="h-14 pl-12 pr-4 w-64 bg-white/50 border border-slate-200 rounded-[1.25rem] text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600 transition-all shadow-sm"
+              />
+            </div>
+            <Button variant="outline" className="gap-2 h-14 rounded-[1.25rem] px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-white hover:shadow-premium transition-all">
+              <FileArchive size={16} /> Data Export
+            </Button>
+          </>
+        }
+      />
+
 
       {/* Compliance Notice */}
       <Card className="border-none bg-slate-900 text-white p-6 relative overflow-hidden rounded-[2rem] shadow-xl">
         <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-3xl -mr-32 -mt-32" />
         <div className="flex items-center gap-6 relative z-10">
-          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-accent shrink-0 border border-white/5 shadow-inner">
+          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-blue-600 shrink-0 border border-white/5 shadow-inner">
             <ShieldCheck size={28} />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-accent">Archival Compliance Protocol</h3>
+            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">Archival Compliance Protocol</h3>
             <p className="text-xs text-slate-400 font-medium leading-relaxed max-w-2xl">
               All records in this registry are kept for statutory compliance and professional reference. 
               Write-access is restricted on archived litigation to ensure data integrity and legal non-repudiation.
