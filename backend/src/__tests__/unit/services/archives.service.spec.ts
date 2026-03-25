@@ -25,7 +25,7 @@ describe('ArchivesService', () => {
       await service.archiveCase({ case_id: MOCK_CASE.id, reason: 'Settled' }, TENANT_A, USER_ADMIN.id);
 
       expect(supabase._chain.update).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'closed' }),
+        expect.objectContaining({ status: 'CLOSED' }),
       );
       expect(mockActivities.log).toHaveBeenCalledWith(
         TENANT_A, USER_ADMIN.id, 'case.archived', 'case', MOCK_CASE.id, MOCK_CASE.id,
@@ -34,13 +34,12 @@ describe('ArchivesService', () => {
     });
 
     it('throws BadRequestException if case update fails', async () => {
-      supabase._chain.eq.mockReturnThis();
-      // Simulate update error — need to mock the full chain
-      const errorChain = { ...supabase._chain, single: jest.fn().mockResolvedValue({ data: null, error: { message: 'update failed' } }) };
-      supabase.from.mockReturnValueOnce(errorChain);
+      supabase._chain.then.mockImplementation((onFulfilled: any) => {
+        return Promise.resolve({ data: null, error: { message: 'update failed' } }).then(onFulfilled);
+      });
 
       await expect(
-        service.archiveCase({ case_id: MOCK_CASE.id }, TENANT_A, USER_ADMIN.id),
+        service.archiveCase({ case_id: MOCK_CASE.id, reason: 'Settled' }, TENANT_A, USER_ADMIN.id),
       ).rejects.toThrow(BadRequestException);
     });
   });
