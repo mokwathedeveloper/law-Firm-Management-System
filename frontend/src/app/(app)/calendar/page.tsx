@@ -37,6 +37,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
+import { PageHeader } from '@/components/shared/PageHeader';
+
 export default function CalendarPage() {
   const { data, loading } = useQuery(GET_UPCOMING_HEARINGS);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -63,22 +65,22 @@ export default function CalendarPage() {
   );
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-[1400px] mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <CalendarDays className="text-accent" size={24} /> Judicial Calendar
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 font-medium">Coordinate court dates, registry filings, and formal sessions.</p>
-        </div>
-        <PermissionGate permission="hearing:create">
-          <Button onClick={() => setIsModalOpen(true)} className="gap-2 shadow-xl bg-slate-900 text-white hover:bg-slate-800 h-11 rounded-xl px-6">
-            <Plus size={18} />
-            <span className="text-xs uppercase tracking-widest font-black">Schedule Session</span>
-          </Button>
-        </PermissionGate>
-      </div>
+    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
+      <PageHeader 
+        title="Judicial Calendar"
+        subtitle="Schedule Coordination"
+        description="Centralized coordination for court appearances, registry filings, and high-stakes formal sessions."
+        icon={CalendarIcon}
+        actions={
+          <PermissionGate permission="hearing:create">
+            <Button onClick={() => setIsModalOpen(true)} className="rounded-[1.5rem] bg-slate-950 h-14 px-8 shadow-2xl shadow-slate-200 hover:shadow-premium-hover hover:-translate-y-1 active:translate-y-0 transition-all font-black uppercase tracking-widest text-[10px] gap-3">
+              <Plus size={18} strokeWidth={3} />
+              Schedule Session
+            </Button>
+          </PermissionGate>
+        }
+      />
+
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Calendar Core */}
@@ -136,7 +138,7 @@ export default function CalendarPage() {
                     <span className={cn(
                       'text-xs font-black w-7 h-7 flex items-center justify-center rounded-xl transition-all duration-300',
                       isToday(day) ? 'bg-slate-900 text-white shadow-lg shadow-slate-200' : '',
-                      isSel && !isToday(day) ? 'bg-white text-accent border border-accent/20 shadow-sm' : '',
+                      isSel && !isToday(day) ? 'bg-white text-blue-600 border border-accent/20 shadow-sm' : '',
                       !isSel && !isToday(day) && isCurrentMonth ? 'text-slate-600' : ''
                     )}>
                       {format(day, 'd')}
@@ -177,7 +179,7 @@ export default function CalendarPage() {
                   </h3>
                 </div>
                 <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/5">
-                  <Activity size={18} className="text-accent" />
+                  <Activity size={18} className="text-blue-600" />
                 </div>
               </div>
               
@@ -186,12 +188,12 @@ export default function CalendarPage() {
                   selectedDayHearings.map((h: any) => (
                     <div key={h.id} className="group relative pl-5 border-l-2 border-accent/20 hover:border-accent transition-all py-1">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-black text-accent uppercase tracking-widest flex items-center gap-1.5">
+                        <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest flex items-center gap-1.5">
                           <Clock size={12} className="opacity-60" /> {format(new Date(h.scheduled_at), 'HH:mm')}
                         </span>
                         <Badge variant="outline" className="text-[8px] border-white/10 text-slate-400 h-4">Active</Badge>
                       </div>
-                      <p className="text-sm font-black text-white leading-tight group-hover:text-accent transition-colors">{h.title}</p>
+                      <p className="text-sm font-black text-white leading-tight group-hover:text-blue-600 transition-colors">{h.title}</p>
                       <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5 font-medium">
                         <MapPin size={12} className="text-white/20" /> {h.court || 'Milimani Registry'}
                       </p>
@@ -217,7 +219,7 @@ export default function CalendarPage() {
           <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
             <div className="p-8 border-b border-slate-50 bg-white">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <Gavel size={14} className="text-accent" /> Upcoming Schedule
+                <Gavel size={14} className="text-blue-600" /> Upcoming Schedule
               </h3>
             </div>
             <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
