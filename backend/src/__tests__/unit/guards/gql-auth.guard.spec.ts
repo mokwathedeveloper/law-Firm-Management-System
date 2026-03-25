@@ -46,7 +46,10 @@ describe('GqlAuthGuard', () => {
   it('attaches user to request when valid', async () => {
     const mockUser = { id: USER_LAWYER.id };
     supabase.auth.getUser.mockResolvedValue({ data: { user: mockUser }, error: null });
-    supabase._chain.single.mockResolvedValue({ data: { ...USER_LAWYER, tenant_id: TENANT_A }, error: null });
+    supabase._chain.single.mockResolvedValue({ 
+      data: { ...USER_LAWYER, tenant_id: TENANT_A, tenant: { status: 'active' } }, 
+      error: null 
+    });
 
     const ctx = buildContext('valid-token');
     const result = await guard.canActivate(ctx);
