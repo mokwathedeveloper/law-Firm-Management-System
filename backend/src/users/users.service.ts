@@ -23,6 +23,8 @@ export class UsersService {
       email_confirm: true,
       user_metadata: {
         full_name: input.full_name,
+      },
+      app_metadata: {
         tenant_id: tenantId,
         role: input.role,
         password_reset_required: passwordResetRequired,
