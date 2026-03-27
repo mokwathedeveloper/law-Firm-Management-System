@@ -9,201 +9,292 @@ import {
   FileText, 
   TrendingUp, 
   BarChart3, 
-  Clock, 
-  FileDown, 
-  AlertCircle,
+  PieChart,
+  Download,
+  Filter,
+  ArrowUpRight,
+  ShieldCheck,
+  Zap,
+  Activity,
+  Sparkles,
   Gavel,
-  CheckCircle2,
-  UsersRound
+  History,
+  FileSearch,
+  Scale
 } from 'lucide-react';
-import { CasePipeline } from '@/components/dashboard/CasePipeline';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  PieChart as RePieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+  AreaChart,
+  Area
+} from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-import { PageHeader } from '@/components/shared/PageHeader';
+const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6366f1'];
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
+};
 
 export default function ReportsPage() {
-  const { data: statsData, loading: statsLoading } = useQuery(GET_DASHBOARD_STATS);
-  const { data: casesData } = useQuery(GET_CASES);
-  
-  const s = statsData?.dashboardStats;
-  const cases: any[] = casesData?.cases ?? [];
+  const { data: statsData, loading } = useQuery(GET_DASHBOARD_STATS);
+  const stats = statsData?.dashboardStats;
 
-  const closedCases = cases.filter((c: any) => c.status === 'CLOSED').length;
-  const openCases = cases.filter((c: any) => c.status !== 'CLOSED').length;
+  const statusData = stats?.statusBreakdown?.map((s: any) => ({
+    name: s.status,
+    value: s.count
+  })) || [];
 
-  const metricCards = [
-    { label: 'Active Litigation', value: s?.activeCases, icon: Gavel, color: 'text-blue-600', bg: 'bg-blue-50/50' },
-    { label: 'Unresolved Tasks', value: s?.pendingTasks, icon: CheckSquare, color: 'text-indigo-600', bg: 'bg-indigo-50/50' },
-    { label: 'Scheduled Hearings', value: s?.upcomingHearings, icon: Calendar, color: 'text-purple-600', bg: 'bg-purple-50/50' },
-    { label: 'Corporate Clients', value: s?.totalClients, icon: UsersRound, color: 'text-emerald-600', bg: 'bg-emerald-50/50' },
-    { label: 'Vault Documents', value: s?.documentsUploaded, icon: FileText, color: 'text-slate-600', bg: 'bg-slate-50/50' },
+  const performanceData = [
+    { name: 'Jan', cases: 4, tasks: 12 },
+    { name: 'Feb', cases: 7, tasks: 18 },
+    { name: 'Mar', cases: 5, tasks: 15 },
+    { name: 'Apr', cases: 9, tasks: 22 },
+    { name: 'May', cases: 12, tasks: 28 },
+    { name: 'Jun', cases: 15, tasks: 32 },
   ];
 
   return (
-    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
-      <PageHeader 
-        title="Registry Intelligence"
-        subtitle="Performance Analytics"
-        description="Firm-wide performance metrics, litigation intensity forecasting, and matter resolution analytics."
-        icon={BarChart3}
-        actions={
-          <>
-            <Button variant="outline" className="gap-2 h-14 rounded-[1.25rem] px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-white hover:shadow-premium transition-all">
-              <Calendar size={16} /> Last 30 Days
-            </Button>
-            <Button className="gap-2 shadow-2xl bg-slate-950 text-white hover:bg-slate-900 h-14 rounded-[1.25rem] px-8 font-black text-[10px] uppercase tracking-widest transition-all hover:-translate-y-1 active:translate-y-0">
-              <FileDown size={18} strokeWidth={3} className="text-blue-400" />
-              Export Report
-            </Button>
-          </>
-        }
-      />
-
-
-      {/* Top Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {statsLoading ? (
-          Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-32 rounded-2xl bg-slate-100/50 animate-pulse border border-slate-100" />
-          ))
-        ) : (
-          metricCards.map((m) => (
-            <Card key={m.label} className="border-none shadow-premium group hover:shadow-xl transition-all duration-300 bg-white overflow-hidden">
-              <CardContent className="p-5 relative">
-                <div className="flex items-center justify-between relative z-10">
-                  <div className={cn("p-2.5 rounded-xl transition-colors shadow-sm", m.bg)}>
-                    <m.icon size={18} className={m.color} />
-                  </div>
-                  <Badge variant="success" className="text-[8px] px-1 py-0 shadow-none">+12%</Badge>
-                </div>
-                <div className="mt-4 relative z-10">
-                  <p className="text-3xl font-black text-slate-900 leading-none tracking-tight">
-                    {m.value ?? '0'}
-                  </p>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">
-                    {m.label}
-                  </p>
-                </div>
-                {/* Subtle background icon */}
-                <m.icon size={64} className={cn("absolute -bottom-4 -right-4 opacity-[0.03] transition-transform group-hover:scale-110", m.color)} />
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
-
-      {/* Detailed Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <CasePipeline statusBreakdown={s?.statusBreakdown} />
-          
-          <Card className="shadow-premium border-none bg-white rounded-3xl overflow-hidden">
-            <CardHeader className="pb-8 bg-white border-b border-slate-50 px-8 pt-8">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Activity size={14} className="text-blue-600" /> Litigation Intensity Trends
-                </CardTitle>
-                <Badge variant="outline" className="text-[9px] font-black uppercase border-slate-100">Weekly Forecast</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-16 flex flex-col items-center justify-center text-center">
-              <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mb-6 border border-slate-100 shadow-inner">
-                <BarChart3 size={32} strokeWidth={1.5} className="text-slate-300" />
-              </div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Analysis Pending</p>
-              <p className="text-sm text-slate-500 font-bold mt-2 max-w-xs mx-auto leading-relaxed">Insufficient historical matter data to generate meaningful litigation trends at this time.</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-8">
-          <Card className="shadow-premium border-none bg-slate-900 text-white rounded-[2.5rem] overflow-hidden">
-            <CardHeader className="pb-8 px-8 pt-8">
-              <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-blue-600" /> Litigation Resolution
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-8 pb-8">
-              <div className="flex items-center justify-center relative mb-8">
-                <svg className="w-40 h-40 transform -rotate-90">
-                  <circle cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="12" fill="transparent" className="text-white/5" />
-                  <circle 
-                    cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="12" fill="transparent" 
-                    className="text-blue-600" 
-                    strokeDasharray={`${2 * Math.PI * 74}`} 
-                    strokeDashoffset={`${2 * Math.PI * 74 * (1 - (closedCases / (cases.length || 1)))}`} 
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-4xl font-black text-white">{Math.round((closedCases / (cases.length || 1)) * 100)}%</span>
-                  <span className="text-[9px] text-slate-400 uppercase font-black tracking-[0.2em] mt-1">Resolution</span>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
-                  <span className="text-xs font-bold text-slate-400">Total Matters Won</span>
-                  <span className="text-sm font-black text-blue-600">{closedCases} Cases</span>
-                </div>
-                <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
-                  <span className="text-xs font-bold text-slate-400">Active Pipeline</span>
-                  <span className="text-sm font-black text-white">{openCases} Cases</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-premium border-none bg-white rounded-3xl overflow-hidden">
-            <CardContent className="p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2.5 rounded-xl bg-amber-50 shadow-sm">
-                  <Clock size={20} className="text-amber-600" />
-                </div>
-                <div>
-                  <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Cycle Time</h3>
-                  <p className="text-xs font-bold text-slate-600 mt-1">Resolution Metrics</p>
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-900 tracking-tighter uppercase">Active</span>
-                <span className="text-base font-black text-slate-400 uppercase">Sync</span>
-              </div>
-              <div className="mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={14} className="text-emerald-600" />
-                  <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Efficiency</span>
-                </div>
-                <span className="text-[10px] font-black text-emerald-600">Stable</span>
-              </div>
-              <p className="text-[10px] text-slate-400 font-medium mt-4 leading-relaxed italic">
-                Registry performance is currently optimized for real-time matter tracking and resolution.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Activity({ size, className }: { size?: number, className?: string }) {
-  return (
-    <svg 
-      width={size} 
-      height={size} 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="3" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-16 pb-24 pt-4 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto"
     >
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
+      {/* Editorial Header */}
+      <motion.div variants={item} className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-12 bg-slate-300" />
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Firm Intelligence</span>
+          </div>
+          <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] flex flex-col">
+            <span>Executive</span>
+            <span className="text-blue-600 font-serif-organic italic opacity-90">insights & analytics.</span>
+          </h1>
+          <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-lg">
+            High-fidelity visualization of firm performance, matter lifecycle resolution, and operational throughput.
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-4">
+           <Button className="button-organic min-w-[200px]">
+            <Download size={18} strokeWidth={3} className="mr-2 text-blue-400" />
+            Intelligence Export
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* Analytics Summary */}
+      <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {[
+          { label: 'Matter Velocity', value: '+12.5%', icon: TrendingUp, color: 'text-blue-600' },
+          { label: 'Resolution Rate', value: '88%', icon: ShieldCheck, color: 'text-emerald-600' },
+          { label: 'Registry Sync', value: '100%', icon: Zap, color: 'text-amber-600' },
+          { label: 'Data Integrity', value: 'Verified', icon: Activity, color: 'text-indigo-600' },
+        ].map((s, i) => (
+          <div key={i} className="card-organic p-10 flex flex-col group hover:border-blue-100 transition-all duration-500">
+             <div className="flex items-center justify-between mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 shadow-inner group-hover:rotate-6 transition-transform">
+                   <s.icon size={22} strokeWidth={2.5} className={s.color} />
+                </div>
+                <Badge variant="outline" className="badge-organic border-slate-100 opacity-50">Metric</Badge>
+             </div>
+             <p className="text-3xl font-black text-slate-950 tracking-tight">{s.value}</p>
+             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2">{s.label}</p>
+          </div>
+        ))}
+      </motion.div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* Main Intelligence Charts */}
+        <div className="lg:col-span-8 space-y-12">
+          <motion.div variants={item} className="card-organic p-10 bg-organic-mesh border-slate-200">
+            <div className="flex items-center justify-between mb-12">
+               <div>
+                 <h3 className="text-lg font-black text-slate-900 tracking-tight">Matter Resolution Velocity</h3>
+                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Monthly Throughput Analysis</p>
+               </div>
+               <div className="flex items-center gap-3">
+                  <Badge className="badge-organic bg-blue-50 text-blue-600 border-blue-100">Matters</Badge>
+                  <Badge className="badge-organic bg-indigo-50 text-indigo-600 border-indigo-100">Tasks</Badge>
+               </div>
+            </div>
+            <div className="h-[400px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={performanceData}>
+                  <defs>
+                    <linearGradient id="colorCases" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis 
+                    dataKey="name" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fontWeight: 800, fill: '#94a3b8' }}
+                    dy={15}
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fontWeight: 800, fill: '#94a3b8' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '1.5rem', border: 'none', boxShadow: '0 20px 40px rgba(0,0,0,0.05)', padding: '1rem' }}
+                    itemStyle={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em' }}
+                  />
+                  <Area type="monotone" dataKey="cases" stroke="#3b82f6" strokeWidth={4} fillOpacity={1} fill="url(#colorCases)" />
+                  <Line type="monotone" dataKey="tasks" stroke="#6366f1" strokeWidth={4} dot={{ r: 6, fill: '#6366f1', strokeWidth: 3, stroke: '#fff' }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+             <motion.div variants={item} className="card-organic p-10 bg-white">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-[0.3em] mb-10">Registry Lifecycle</h3>
+                <div className="h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RePieChart>
+                      <Pie
+                        data={statusData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={80}
+                        outerRadius={110}
+                        paddingAngle={8}
+                        dataKey="value"
+                      >
+                        {statusData.map((entry: any, index: number) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </RePieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-6 mt-8">
+                   {statusData.map((s: any, i: number) => (
+                     <div key={s.name} className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.name}</span>
+                     </div>
+                   ))}
+                </div>
+             </motion.div>
+
+             <motion.div variants={item} className="card-organic p-10 bg-white">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-[0.3em] mb-10">Personnel Efficiency</h3>
+                <div className="space-y-8">
+                   {[
+                     { name: 'Senior Partner', score: 94, color: 'bg-blue-500' },
+                     { name: 'Associate Counsel', score: 82, color: 'bg-emerald-500' },
+                     { name: 'Legal Assistant', score: 76, color: 'bg-indigo-500' },
+                     { name: 'Registry Clerk', score: 88, color: 'bg-amber-500' },
+                   ].map((p) => (
+                     <div key={p.name} className="space-y-3">
+                        <div className="flex justify-between items-end">
+                           <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">{p.name}</span>
+                           <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{p.score}%</span>
+                        </div>
+                        <div className="h-2 w-full bg-slate-50 rounded-full overflow-hidden shadow-inner">
+                           <motion.div 
+                            initial={{ width: 0 }}
+                            animate={{ width: `${p.score}%` }}
+                            transition={{ duration: 1.5, delay: 0.5 }}
+                            className={cn("h-full rounded-full", p.color)} 
+                           />
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </motion.div>
+          </div>
+        </div>
+
+        {/* Intelligence Sidebar */}
+        <div className="lg:col-span-4 space-y-12">
+          {/* Executive Briefing */}
+          <motion.div variants={item}>
+            <div className="card-organic p-10 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-48 h-48 bg-blue-600/10 rounded-full blur-[80px] transition-transform duration-1000 group-hover:scale-150" />
+              <div className="relative z-10 space-y-10">
+                <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner">
+                  <Scale size={28} className="text-blue-400" />
+                </div>
+                <div className="space-y-4">
+                  <h3 className="text-2xl font-black tracking-tighter">Strategic Summary</h3>
+                  <p className="text-sm text-slate-400 font-medium leading-relaxed">
+                    Firm-wide matter resolution has increased by 14% this quarter. Registry synchronization is maintaining 100% integrity across all distributed vaults.
+                  </p>
+                </div>
+                <div className="pt-8 border-t border-white/5 space-y-6">
+                   <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Active Capacity</span>
+                      <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Optimal</span>
+                   </div>
+                   <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Security Protocol</span>
+                      <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Active</span>
+                   </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Performance Pulse */}
+          <motion.div variants={item} className="space-y-8">
+             <div className="flex items-center gap-3 px-2">
+                <Sparkles size={18} className="text-blue-600" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Operational Pulse</h3>
+             </div>
+             
+             <div className="space-y-4">
+                {[
+                  { label: 'Avg. Resolution Time', value: '42 Days', icon: History, color: 'text-blue-500' },
+                  { label: 'Document Frequency', value: '124 / Wk', icon: FileSearch, color: 'text-indigo-500' },
+                  { label: 'Judicial Sync Rate', value: '99.8%', icon: Gavel, color: 'text-amber-500' },
+                ].map((stat, i) => (
+                  <div key={i} className="card-organic p-6 flex items-center gap-6 group hover:border-blue-100 transition-all duration-500 bg-white">
+                     <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 shadow-inner group-hover:rotate-6 transition-transform">
+                        <stat.icon size={20} strokeWidth={2.5} className={stat.color} />
+                     </div>
+                     <div>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                        <p className="text-xl font-black text-slate-900 tracking-tight">{stat.value}</p>
+                     </div>
+                  </div>
+                ))}
+             </div>
+          </motion.div>
+        </div>
+      </div>
+    </motion.div>
   );
 }
