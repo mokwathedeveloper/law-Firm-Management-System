@@ -20,7 +20,7 @@ export class GqlAuthGuard implements CanActivate {
     const req = ctx.getContext().req;
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (!token) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Authentication token missing. Please log in.');
     }
 
     // 1. Check Cache
@@ -33,13 +33,14 @@ export class GqlAuthGuard implements CanActivate {
     // 2. Fetch from Supabase
     let user;
     try {
-      const response = await this.supabase.auth.getUser(token);
-      if (response.error || !response.data?.user) {
-        this.logger.error(`Token validation failed: ${response.error?.message || 'Invalid user'}`);
-        throw new UnauthorizedException();
+      const { data, error } = await this.supabase.auth.getUser(token);
+      if (error || !data?.user) {
+        this.logger.error(`Token validation failed: ${error?.message || 'Invalid user'}`);
+        throw new UnauthorizedException('Your session is invalid or expired. Please log in again.');
       }
-      user = response.data.user;
+      user = data.user;
     } catch (err: any) {
+      if (err instanceof UnauthorizedException) throw err;
       this.logger.error(`Supabase Auth Connection Error: ${err.message}`);
       throw new UnauthorizedException('Authentication service unreachable. Check your internet connection.');
     }
@@ -54,7 +55,7 @@ export class GqlAuthGuard implements CanActivate {
       
       if (error || !data) {
         this.logger.error(`Profile not found for UID: ${user.id} - ${error?.message}`);
-        throw new UnauthorizedException('User profile not found');
+        throw new UnauthorizedException('User profile not initialized. Contact your administrator.');
       }
       profile = data;
     } catch (err: any) {
