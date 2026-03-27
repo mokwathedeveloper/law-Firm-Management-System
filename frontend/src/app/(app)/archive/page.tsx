@@ -23,6 +23,7 @@ import { StatusBadge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +41,10 @@ const item = {
 };
 
 export default function ArchivePage() {
-  const { data, loading } = useQuery(GET_ARCHIVED_CASES);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data, loading } = useQuery(GET_ARCHIVED_CASES, {
+    skip: userLoading || !user
+  });
   const cases = data?.archivedCases ?? [];
 
   const columns = useMemo(() => [
