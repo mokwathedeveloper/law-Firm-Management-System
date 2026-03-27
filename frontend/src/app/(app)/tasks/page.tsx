@@ -42,7 +42,10 @@ const item = {
 };
 
 export default function TasksPage() {
-  const { data, loading } = useQuery(GET_TASKS);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data, loading } = useQuery(GET_TASKS, {
+    skip: userLoading || !user
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const tasks = data?.tasks ?? [];
