@@ -78,12 +78,24 @@ const item = {
 export default function CaseWorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user: currentUser, can } = useCurrentUser();
+  const { user: currentUser, can, loading: userLoading } = useCurrentUser();
 
-  const { data: caseData, loading: caseLoading } = useQuery(GET_CASE, { variables: { id } });
-  const { data: docsData } = useQuery(GET_CASE_DOCUMENTS, { variables: { caseId: id } });
-  const { data: tasksData } = useQuery(GET_CASE_TASKS, { variables: { caseId: id } });
-  const { data: hearingsData } = useQuery(GET_CASE_HEARINGS, { variables: { caseId: id } });
+  const { data: caseData, loading: caseLoading } = useQuery(GET_CASE, { 
+    variables: { id },
+    skip: userLoading || !currentUser
+  });
+  const { data: docsData } = useQuery(GET_CASE_DOCUMENTS, { 
+    variables: { caseId: id },
+    skip: userLoading || !currentUser
+  });
+  const { data: tasksData } = useQuery(GET_CASE_TASKS, { 
+    variables: { caseId: id },
+    skip: userLoading || !currentUser
+  });
+  const { data: hearingsData } = useQuery(GET_CASE_HEARINGS, { 
+    variables: { caseId: id },
+    skip: userLoading || !currentUser
+  });
   
   const [updateStatus] = useMutation(UPDATE_CASE_STATUS, { 
     refetchQueries: [GET_CASE],
