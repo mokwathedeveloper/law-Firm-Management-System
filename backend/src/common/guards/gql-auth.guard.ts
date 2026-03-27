@@ -3,12 +3,15 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_ADMIN } from '../../database/supabase.module';
+import { LRUCache } from 'lru-cache';
 
 @Injectable()
 export class GqlAuthGuard implements CanActivate {
   private readonly logger = new Logger(GqlAuthGuard.name);
-  private cache = new Map<string, { data: any; expiry: number }>();
-  private readonly TTL = 60 * 1000; // 60 seconds cache
+  private cache = new LRUCache<string, any>({
+    max: 1000,
+    ttl: 60 * 1000, // 60 seconds
+  });
 
   constructor(
     @Inject(SUPABASE_ADMIN) private supabase: SupabaseClient,
@@ -18,15 +21,16 @@ export class GqlAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const ctx = GqlExecutionContext.create(context);
     const req = ctx.getContext().req;
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    if (!token) {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) {
       throw new UnauthorizedException('Authentication token missing. Please log in.');
     }
+    const token = authHeader.replace('Bearer ', '');
 
     // 1. Check Cache
     const cached = this.cache.get(token);
-    if (cached && cached.expiry > Date.now()) {
-      req.user = cached.data;
+    if (cached) {
+      req.user = cached;
       return true;
     }
 
@@ -82,7 +86,7 @@ export class GqlAuthGuard implements CanActivate {
     const userData = { ...user, ...profile, tenant_id: isSuperAdmin ? undefined : profile.tenant_id };
     
     // 3. Update Cache
-    this.cache.set(token, { data: userData, expiry: Date.now() + this.TTL });
+    this.cache.set(token, userData);
     
     req.user = userData;
     return true;
