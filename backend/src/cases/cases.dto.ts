@@ -1,6 +1,15 @@
-import { InputType, Field } from '@nestjs/graphql';
+import { InputType, Field, ObjectType, Int } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
-import { CasePriority, CaseStatus } from './case.entity';
+import { CasePriority, CaseStatus, Case } from './case.entity';
+
+@ObjectType()
+export class PaginatedCases {
+  @Field(() => [Case])
+  items: Case[];
+
+  @Field(() => Int)
+  totalCount: number;
+}
 
 @InputType()
 export class CreateCaseInput {
