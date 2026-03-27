@@ -20,6 +20,13 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   searchPlaceholder?: string;
   searchKey?: keyof T;
+  // Server-side pagination support
+  serverSide?: boolean;
+  totalCount?: number;
+  page?: number;
+  pageSize?: number;
+  onPageChange?: (page: number) => void;
+  loading?: boolean;
 }
 
 export function DataTable<T extends { id: string }>({ 
@@ -28,13 +35,29 @@ export function DataTable<T extends { id: string }>({
   onRowClick, 
   emptyMessage,
   searchPlaceholder,
-  searchKey
+  searchKey,
+  serverSide = false,
+  totalCount,
+  page: externalPage,
+  pageSize: externalPageSize = 10,
+  onPageChange,
+  loading = false
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [searchTerm, setSearchTerm] = useState('');
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
+  const [internalPage, setInternalPage] = useState(1);
+  
+  const page = serverSide ? (externalPage || 1) : internalPage;
+  const pageSize = serverSide ? (externalPageSize || 10) : 10;
+
+  const handlePageChange = (newPage: number) => {
+    if (serverSide) {
+      onPageChange?.(newPage);
+    } else {
+      setInternalPage(newPage);
+    }
+  };
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -45,7 +68,9 @@ export function DataTable<T extends { id: string }>({
     }
   };
 
-  const filteredData = useMemo(() => {
+  const processedData = useMemo(() => {
+    if (serverSide) return data;
+
     let result = [...data];
     if (searchTerm && searchKey) {
       result = result.filter(item => 
@@ -62,14 +87,16 @@ export function DataTable<T extends { id: string }>({
       });
     }
     return result;
-  }, [data, searchTerm, searchKey, sortKey, sortOrder]);
+  }, [data, searchTerm, searchKey, sortKey, sortOrder, serverSide]);
 
   const paginatedData = useMemo(() => {
+    if (serverSide) return processedData;
     const start = (page - 1) * pageSize;
-    return filteredData.slice(start, start + pageSize);
-  }, [filteredData, page]);
+    return processedData.slice(start, start + pageSize);
+  }, [processedData, page, pageSize, serverSide]);
 
-  const totalPages = Math.ceil(filteredData.length / pageSize);
+  const finalTotalCount = serverSide ? (totalCount || 0) : processedData.length;
+  const totalPages = Math.ceil(finalTotalCount / pageSize);
 
   return (
     <div className="space-y-10">
@@ -80,7 +107,10 @@ export function DataTable<T extends { id: string }>({
               icon={Search}
               placeholder={searchPlaceholder || "Filter master registry..."}
               value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              onChange={(e) => { 
+                setSearchTerm(e.target.value); 
+                if (!serverSide) setInternalPage(1); 
+              }}
               className="text-[11px] uppercase tracking-[0.2em] font-black h-16"
             />
           </div>
@@ -94,7 +124,10 @@ export function DataTable<T extends { id: string }>({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-[3.5rem] border border-white/50 bg-white/70 backdrop-blur-3xl shadow-[0_40px_80px_-20px_rgba(0,0,0,0.08)] group transition-all duration-700 hover:shadow-[0_60px_120px_-30px_rgba(0,0,0,0.12)]">
+      <div className={cn(
+        "relative overflow-hidden rounded-[3.5rem] border border-white/50 bg-white/70 backdrop-blur-3xl shadow-[0_40px_80px_-20px_rgba(0,0,0,0.08)] group transition-all duration-700 hover:shadow-[0_60px_120px_-30px_rgba(0,0,0,0.12)]",
+        loading && "opacity-60 pointer-events-none"
+      )}>
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left border-separate border-spacing-0">
             <thead>
@@ -127,7 +160,7 @@ export function DataTable<T extends { id: string }>({
             </thead>
             <tbody className="divide-y divide-slate-100/50">
               <AnimatePresence mode="popLayout">
-                {paginatedData.length === 0 ? (
+                {paginatedData.length === 0 && !loading ? (
                   <motion.tr
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -181,14 +214,14 @@ export function DataTable<T extends { id: string }>({
           <p className="text-[11px] font-black uppercase tracking-[0.25em] text-slate-400">
             Registry Index <span className="text-slate-950 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">{page}</span> of <span className="text-slate-950 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">{totalPages}</span> 
             <span className="mx-6 opacity-20">|</span> 
-            Total <span className="text-slate-950 font-black">{filteredData.length}</span> Results
+            Total <span className="text-slate-950 font-black">{finalTotalCount}</span> Results
           </p>
           <div className="flex items-center gap-4">
             <Button 
               variant="outline"
               size="icon"
-              disabled={page === 1}
-              onClick={() => setPage(p => p - 1)}
+              disabled={page === 1 || loading}
+              onClick={() => handlePageChange(page - 1)}
               className="h-14 w-14 rounded-2xl border-slate-200/60 shadow-sm"
               icon={ChevronLeft}
             />
@@ -201,12 +234,14 @@ export function DataTable<T extends { id: string }>({
                 return (
                   <button
                     key={i}
-                    onClick={() => setPage(i + 1)}
+                    onClick={() => handlePageChange(i + 1)}
+                    disabled={loading}
                     className={cn(
                       "w-10 h-10 rounded-2xl text-[10px] font-black transition-all duration-500 uppercase tracking-tighter",
                       page === i + 1 
                         ? "bg-slate-950 text-white shadow-xl scale-110 -rotate-2" 
-                        : "text-slate-400 hover:text-slate-950 hover:bg-white/50"
+                        : "text-slate-400 hover:text-slate-950 hover:bg-white/50",
+                      loading && "cursor-not-allowed opacity-50"
                     )}
                   >
                     {i + 1}
@@ -217,8 +252,8 @@ export function DataTable<T extends { id: string }>({
             <Button 
               variant="outline"
               size="icon"
-              disabled={page === totalPages}
-              onClick={() => setPage(p => p + 1)}
+              disabled={page === totalPages || loading}
+              onClick={() => handlePageChange(page + 1)}
               className="h-14 w-14 rounded-2xl border-slate-200/60 shadow-sm"
               icon={ChevronRight}
             />
