@@ -65,46 +65,46 @@ function TaskCard({ task, isDragging, onClick }: { task: Task; isDragging?: bool
       {...listeners}
       onClick={onClick}
       className={cn(
-        "bg-white rounded-2xl border border-slate-100 p-5 mb-4 shadow-premium hover:shadow-premium-hover transition-all duration-300 cursor-grab active:cursor-grabbing select-none group",
-        isDragging && "opacity-50 ring-4 ring-blue-600/10 border-blue-600/30"
+        "bg-white rounded-xl border border-slate-200 p-4 mb-3 shadow-sm hover:shadow-premium transition-all duration-300 cursor-grab active:cursor-grabbing select-none group",
+        isDragging && "opacity-50 ring-2 ring-slate-900/5 border-slate-400"
       )}
     >
-      <div className="space-y-4">
-        <div className="flex justify-between items-start gap-3">
-          <h4 className="text-[13px] font-black text-slate-900 leading-snug group-hover:text-blue-600 transition-colors tracking-tight">
+      <div className="space-y-3">
+        <div className="flex justify-between items-start gap-2">
+          <h4 className="text-[13px] font-bold text-slate-900 leading-snug group-hover:text-blue-600 transition-colors tracking-tight">
             {task.title}
           </h4>
           <Badge 
             variant={task.priority === 'URGENT' ? 'destructive' : 'secondary'} 
-            className="shrink-0 h-5 px-2 text-[8px] border-none shadow-sm"
+            className="shrink-0 h-4.5 px-1.5 text-[8px] border-none font-bold uppercase tracking-wider"
           >
             {task.priority.toLowerCase()}
           </Badge>
         </div>
 
         {task.description && (
-          <p className="text-[11px] text-slate-400 font-medium line-clamp-2 leading-relaxed">
+          <p className="text-[11px] text-slate-500 font-medium line-clamp-2 leading-relaxed">
             {task.description}
           </p>
         )}
 
-        <div className="flex items-center justify-between pt-4 border-t border-slate-50 mt-2">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-50 mt-1">
           <div className="flex items-center gap-3">
             {task.due_date && (
-              <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                <Calendar size={12} className="text-blue-500/50" strokeWidth={2.5} />
+              <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                <Calendar size={11} className="text-blue-500/60" strokeWidth={2} />
                 {format(new Date(task.due_date), 'MMM d')}
               </div>
             )}
-            <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
-              <MessageSquare size={12} className="text-slate-300" strokeWidth={2.5} />
+            <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-300">
+              <MessageSquare size={11} strokeWidth={2} />
               <span>{task.feedback ? 1 : 0}</span>
             </div>
           </div>
-          <div className="flex -space-x-2">
-             <Avatar className="h-6 w-6 border-2 border-white shadow-sm rounded-lg">
+          <div className="flex">
+             <Avatar className="h-6 w-6 border border-white shadow-sm rounded-lg">
                 <AvatarImage src={task.assigned_to?.avatar_url} className="rounded-lg" />
-                <AvatarFallback className="bg-slate-900 text-blue-500 text-[8px] font-black">
+                <AvatarFallback className="bg-slate-900 text-white text-[8px] font-bold rounded-lg">
                   {task.assigned_to?.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??'}
                 </AvatarFallback>
              </Avatar>
@@ -169,21 +169,21 @@ export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 min-h-[600px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 min-h-[500px]">
           {COLUMNS.map(col => (
-            <div key={col.id} className="flex flex-col bg-slate-50/50 rounded-xl border border-slate-100 p-4">
-              <div className="flex items-center justify-between mb-4 px-1">
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                  <span className={cn(
-                    "w-2 h-2 rounded-full",
+            <div key={col.id} className="flex flex-col bg-slate-50/40 rounded-2xl border border-slate-100/80 p-3.5">
+              <div className="flex items-center justify-between mb-4 px-1.5">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                  <div className={cn(
+                    "w-1.5 h-1.5 rounded-full shadow-sm",
                     col.id === 'TODO' && "bg-slate-300",
-                    col.id === 'IN_PROGRESS' && "bg-blue-400",
-                    col.id === 'REVIEW' && "bg-amber-400",
-                    col.id === 'COMPLETED' && "bg-emerald-400"
+                    col.id === 'IN_PROGRESS' && "bg-blue-500",
+                    col.id === 'REVIEW' && "bg-amber-500",
+                    col.id === 'COMPLETED' && "bg-emerald-500"
                   )} />
                   {col.label}
                 </h3>
-                <Badge variant="outline" className="bg-white text-slate-400 border-slate-200">
+                <Badge variant="outline" className="bg-white/80 text-slate-400 border-slate-100 text-[10px] h-5">
                   {tasks.filter(t => t.status === col.id).length}
                 </Badge>
               </div>
@@ -193,7 +193,7 @@ export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
                 items={tasks.filter(t => t.status === col.id).map(t => t.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="flex-1">
+                <div className="flex-1 min-h-[100px]">
                   {tasks.filter(t => t.status === col.id).map(task => (
                     <TaskCard 
                       key={task.id} 
@@ -209,7 +209,7 @@ export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
 
         <DragOverlay dropAnimation={{
           sideEffects: defaultDropAnimationSideEffects({
-            styles: { active: { opacity: '0.5' } }
+            styles: { active: { opacity: '0.4' } }
           })
         }}>
           {activeTask ? <TaskCard task={activeTask} isDragging /> : null}
@@ -218,61 +218,61 @@ export function TaskKanban({ tasks: propTasks }: { tasks: Task[] }) {
 
       {/* Task Detail Drawer */}
       <Drawer open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
-        <DrawerContent className="max-w-2xl mx-auto h-[80vh]">
+        <DrawerContent className="max-w-xl mx-auto h-[75vh] rounded-t-3xl border-slate-200">
           {selectedTask && (
-            <div className="mx-auto w-full max-w-xl">
-              <DrawerHeader className="border-b pb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="secondary" className="uppercase text-[10px] tracking-widest px-2 font-bold">
+            <div className="mx-auto w-full max-w-lg">
+              <DrawerHeader className="border-b border-slate-100 pb-5 pt-8">
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="secondary" className="uppercase text-[10px] tracking-widest px-2 py-0.5 font-bold border-none bg-slate-100 text-slate-600">
                     {selectedTask.type}
                   </Badge>
-                  <Badge variant={selectedTask.priority === 'URGENT' ? 'destructive' : 'outline'} className="uppercase text-[10px] tracking-widest px-2 font-bold">
+                  <Badge variant={selectedTask.priority === 'URGENT' ? 'destructive' : 'outline'} className="uppercase text-[10px] tracking-widest px-2 py-0.5 font-bold">
                     {selectedTask.priority.toLowerCase()}
                   </Badge>
                 </div>
-                <DrawerTitle className="text-2xl font-bold text-slate-900 tracking-tight">
+                <DrawerTitle className="text-xl font-bold text-slate-900 tracking-tight leading-tight">
                   {selectedTask.title}
                 </DrawerTitle>
-                <DrawerDescription className="flex items-center gap-4 mt-2">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                    <Clock size={14} className="text-blue-600" />
+                <DrawerDescription className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-3">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <Clock size={13} className="text-blue-500/70" />
                     Due {selectedTask.due_date ? format(new Date(selectedTask.due_date), 'PPP') : 'No deadline'}
                   </span>
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                    <User size={14} className="text-blue-600" />
-                    Assigned to {selectedTask.assigned_to?.full_name || 'Unassigned'}
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <User size={13} className="text-blue-500/70" />
+                    Assigned to <span className="text-slate-900">{selectedTask.assigned_to?.full_name || 'Unassigned'}</span>
                   </span>
                 </DrawerDescription>
               </DrawerHeader>
               
               <div className="p-6 space-y-8 overflow-y-auto">
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <AlignLeft size={14} /> Description
+                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <AlignLeft size={12} /> Description
                   </h4>
-                  <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-lg border">
+                  <p className="text-sm text-slate-600 leading-relaxed bg-slate-50/50 p-5 rounded-xl border border-slate-100">
                     {selectedTask.description || 'No additional details provided for this task.'}
                   </p>
                 </div>
 
                 {selectedTask.feedback && (
                   <div className="space-y-3">
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 text-blue-600">
-                      <ShieldCheck size={14} /> Lawyer Feedback
+                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 text-blue-600/70">
+                      <ShieldCheck size={12} /> Lawyer Feedback
                     </h4>
-                    <div className="bg-blue-50 border border-blue-100 p-4 rounded-lg text-sm text-blue-800 italic">
+                    <div className="bg-blue-50/50 border border-blue-100/50 p-5 rounded-xl text-sm text-blue-800 font-medium leading-relaxed">
                       "{selectedTask.feedback}"
                     </div>
                   </div>
                 )}
               </div>
 
-              <DrawerFooter className="border-t pt-4 bg-slate-50/50">
+              <DrawerFooter className="border-t border-slate-100 pt-4 pb-8 px-6 bg-slate-50/30">
                 <div className="flex gap-3 justify-end w-full">
                   <DrawerClose asChild>
-                    <Button variant="outline">Close Detail</Button>
+                    <Button variant="ghost" className="text-[11px] uppercase tracking-widest font-bold text-slate-400">Close Detail</Button>
                   </DrawerClose>
-                  <Button className="bg-accent text-primary-foreground">Edit Task</Button>
+                  <Button className="bg-slate-900 h-10 px-6 text-[11px] uppercase tracking-widest font-bold">Edit Task</Button>
                 </div>
               </DrawerFooter>
             </div>
