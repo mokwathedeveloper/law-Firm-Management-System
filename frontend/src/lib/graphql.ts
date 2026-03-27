@@ -17,11 +17,14 @@ export const GET_DASHBOARD_STATS = gql`
 `;
 
 export const GET_CASES = gql`
-  query Cases {
-    cases {
-      id case_number title status priority court opened_at client_id assigned_lawyer_id
-      client { id full_name company }
-      assigned_lawyer { id full_name avatar_url }
+  query Cases($limit: Int, $offset: Int) {
+    cases(limit: $limit, offset: $offset) {
+      items {
+        id case_number title status priority court opened_at client_id assigned_lawyer_id
+        client { id full_name company }
+        assigned_lawyer { id full_name avatar_url }
+      }
+      totalCount
     }
   }
 `;
