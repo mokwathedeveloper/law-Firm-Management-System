@@ -55,8 +55,10 @@ const item = {
 };
 
 export default function TeamPage() {
-  const { user: currentUser } = useCurrentUser();
-  const { data, loading } = useQuery(GET_TEAM_MEMBERS);
+  const { user: currentUser, loading: userLoading } = useCurrentUser();
+  const { data, loading } = useQuery(GET_TEAM_MEMBERS, {
+    skip: userLoading || !currentUser
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({ email: '', full_name: '', role: 'lawyer', password: '' });
 
