@@ -22,7 +22,14 @@ export class ArchivesService {
 
     const { data, error } = await this.supabase
       .from('archives')
-      .insert({ entity_type: 'case', entity_id: input.case_id, tenant_id: tenantId, archived_by: userId, reason: input.reason ?? null })
+      .insert({ 
+        entity_type: 'case', 
+        entity_id: input.case_id, 
+        case_id: input.case_id, // New direct relationship
+        tenant_id: tenantId, 
+        archived_by: userId, 
+        reason: input.reason ?? null 
+      })
       .select().single();
     if (error) throw new BadRequestException(error.message);
 
@@ -33,7 +40,7 @@ export class ArchivesService {
   async getArchivedCases(tenantId: string | undefined, limit = 50, offset = 0) {
     const query = this.supabase
       .from('archives')
-      .select('id, entity_type, entity_id, archived_by, reason, created_at, case:cases(id, case_number, title, status, priority, opened_at)')
+      .select('id, entity_type, entity_id, case_id, archived_by, reason, created_at, case:cases(id, case_number, title, status, priority, opened_at)')
       .eq('entity_type', 'case')
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
