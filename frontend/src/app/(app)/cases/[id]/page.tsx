@@ -33,7 +33,10 @@ import {
   Activity,
   CheckCircle2,
   Sparkles,
-  Scale
+  Scale,
+  ArrowLeft,
+  Settings2,
+  ArrowRight
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { HearingForm } from '@/components/forms/HearingForm';
@@ -47,7 +50,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { motion } from 'framer-motion';
 
 const STATUS_FLOW = [
   { value: 'INTAKE', label: 'Intake' },
@@ -59,11 +62,18 @@ const STATUS_FLOW = [
   { value: 'CLOSED', label: 'Closed' },
 ];
 
-// Memoize sub-components
-const MemoizedTaskKanban = memo(TaskKanban);
-const MemoizedCaseTimeline = memo(CaseTimeline);
-const MemoizedDocumentsTable = memo(DocumentsTable);
-const MemoizedHearingsList = memo(HearingsList);
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
+};
 
 export default function CaseWorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -77,20 +87,20 @@ export default function CaseWorkspacePage() {
   
   const [updateStatus] = useMutation(UPDATE_CASE_STATUS, { 
     refetchQueries: [GET_CASE],
-    onCompleted: () => toast.success('Workflow status updated'),
+    onCompleted: () => toast.success('Matter phase updated in registry'),
   });
 
   const [archiveCase, { loading: archiving }] = useMutation(ARCHIVE_CASE, {
     onCompleted: () => {
-      toast.success('Case matter archived successfully');
+      toast.success('Matter retired to legacy registry');
       router.push('/archive');
     },
-    onError: (err) => toast.error(`Archive failed: ${err.message}`),
+    onError: (err) => toast.error(`Retirement failed: ${err.message}`),
   });
 
   const handleArchive = async () => {
-    if (!confirm('Are you sure you want to archive this matter? It will become read-only and move to the archive registry.')) return;
-    await archiveCase({ variables: { input: { case_id: id, reason: 'System archive from workspace' } } });
+    if (!confirm('Retire this matter to the legacy registry? It will become read-only.')) return;
+    await archiveCase({ variables: { input: { case_id: id, reason: 'Manual archival from workspace' } } });
   };
 
   const [isHearingModalOpen, setIsHearingModalOpen] = useState(false);
@@ -98,325 +108,309 @@ export default function CaseWorkspacePage() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
 
   const c = caseData?.case;
-  
   const tasks = useMemo(() => tasksData?.caseTasks ?? [], [tasksData?.caseTasks]);
   const hearings = useMemo(() => hearingsData?.caseHearings ?? [], [hearingsData?.caseHearings]);
-
-  const completedTasksCount = useMemo(() => 
-    tasks.filter((t: any) => t.status === 'COMPLETED').length,
-    [tasks]
-  );
-
-  const activeDays = useMemo(() => {
-    if (!c?.opened_at) return 0;
-    return differenceInDays(new Date(), new Date(c.opened_at));
-  }, [c?.opened_at]);
+  const completedTasks = tasks.filter((t: any) => t.status === 'COMPLETED').length;
+  const progress = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
 
   if (caseLoading) return (
-    <div className="py-40 text-center flex flex-col items-center gap-6">
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6">
       <div className="relative">
-        <Activity size={48} className="text-blue-600 animate-pulse" />
-        <div className="absolute inset-0 bg-blue-500/20 blur-2xl animate-pulse" />
+        <div className="w-16 h-16 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
+        <Scale size={24} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-blue-500 animate-pulse" />
       </div>
-      <p className="text-slate-400 font-black uppercase tracking-[0.3em] text-[10px]">Initializing Matter Workspace...</p>
+      <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Decrypting Matter Profile...</p>
     </div>
   );
   
   if (!c) return (
     <div className="py-32 text-center max-w-md mx-auto">
-      <div className="w-24 h-24 bg-red-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-inner">
+      <div className="w-24 h-24 bg-red-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-inner border border-red-100">
         <Scale size={48} className="text-red-200" />
       </div>
-      <h3 className="text-2xl font-black text-slate-900 tracking-tight">Matter Registry Failure</h3>
-      <p className="text-slate-500 mt-3 font-medium leading-relaxed">We could not locate the requested case file in the central registry. It may have been permanently archived or purged.</p>
-      <Button onClick={() => router.push('/cases')} variant="outline" className="mt-10 rounded-2xl h-12 px-8 font-black uppercase tracking-widest text-[10px]">
+      <h3 className="text-3xl font-black text-slate-900 tracking-tight font-serif-organic italic">Registry Failure</h3>
+      <p className="text-slate-500 mt-4 font-medium leading-relaxed">The requested matter index could not be located in the secure firm directory.</p>
+      <Button onClick={() => router.push('/cases')} className="button-organic mt-10">
         Return to Registry
       </Button>
     </div>
   );
 
   return (
-    <div className="flex flex-col xl:flex-row gap-12 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
-      <div className="flex-1 min-w-0 space-y-12">
-        <PageHeader 
-          title={c.title}
-          subtitle={`Matter Workspace — ${c.case_number}`}
-          description={`${c.court || 'Jurisdiction Pending'} • Active for ${activeDays} days in registry.`}
-          icon={Briefcase}
-          actions={
-            <div className="flex items-center gap-4">
-              <div className="hidden md:flex flex-col items-end mr-2">
-                <span className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em]">Workflow Intensity</span>
-                <span className="text-lg font-black text-slate-900 tracking-tighter leading-none mt-1">High Performance</span>
-              </div>
-              <PermissionGate permission="case:update_status">
-                <div className="bg-white p-1 rounded-[1.25rem] border border-slate-200/60 shadow-premium flex items-center group">
-                  <div className="px-4 py-2 hidden lg:block border-r border-slate-50">
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Phase</span>
-                  </div>
-                  <select
-                    id="workflow"
-                    value={c.status}
-                    onChange={e => updateStatus({ variables: { input: { id, status: e.target.value } } })}
-                    className="h-10 px-4 pr-10 text-[10px] font-black uppercase tracking-widest bg-transparent border-none focus:ring-0 cursor-pointer appearance-none text-slate-700 hover:text-blue-600 transition-colors"
-                  >
-                    {STATUS_FLOW.map(s => (
-                      <option key={s.value} value={s.value}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </PermissionGate>
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12 pt-4 space-y-12"
+    >
+      {/* Workspace Navigation */}
+      <motion.div variants={item} className="flex items-center justify-between border-b border-slate-100 pb-8">
+        <button onClick={() => router.push('/cases')} className="flex items-center gap-3 group text-slate-400 hover:text-slate-900 transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 group-hover:bg-white transition-colors">
+             <ArrowLeft size={18} strokeWidth={3} />
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-widest">Matter Index</span>
+        </button>
+        
+        <div className="flex items-center gap-6">
+          <div className="flex -space-x-3">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="w-10 h-10 rounded-xl border-4 border-white bg-slate-100 overflow-hidden shadow-sm" />
+            ))}
+            <div className="w-10 h-10 rounded-xl border-4 border-white bg-slate-950 flex items-center justify-center text-[10px] text-white font-black shadow-sm">
+              +12
             </div>
-          }
-        />
+          </div>
+          <div className="h-8 w-px bg-slate-100 mx-2" />
+          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-slate-400 hover:text-slate-900">
+             <Settings2 size={18} />
+          </Button>
+        </div>
+      </motion.div>
 
-        {/* Quick Lifecycle Progress Bar */}
-        <div className="space-y-4">
-          <div className="grid grid-cols-7 gap-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-            {STATUS_FLOW.map((s, i) => {
-              const currentIndex = STATUS_FLOW.findIndex(sf => sf.value === c.status);
-              const isActive = i <= currentIndex;
-              return (
-                <div 
-                  key={s.value} 
-                  title={s.label}
-                  className={cn(
-                    "h-full transition-all duration-700 ease-in-out",
-                    isActive ? "bg-blue-600 shadow-glow" : "bg-slate-200"
-                  )} 
-                />
-              );
-            })}
-          </div>
-          <div className="flex justify-between px-1">
-             {STATUS_FLOW.map((s, i) => (
-               <span key={s.value} className={cn(
-                 "text-[8px] font-black uppercase tracking-widest",
-                 s.value === c.status ? "text-blue-600" : "text-slate-300"
-               )}>
-                 {s.label}
-               </span>
-             ))}
-          </div>
+      <div className="flex flex-col xl:flex-row gap-16">
+        {/* Primary Content Area */}
+        <div className="flex-1 min-w-0 space-y-16">
+          <motion.div variants={item} className="space-y-6">
+            <div className="flex items-center gap-4">
+               <Badge className="badge-organic bg-blue-50 border-blue-100 text-blue-600">Active Matter</Badge>
+               <span className="text-[10px] font-mono font-black text-slate-300 uppercase tracking-widest">{c.case_number}</span>
+            </div>
+            <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] font-serif-organic italic">
+              {c.title}
+            </h1>
+            <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-2xl">
+              {c.court || 'Jurisdiction Pending'} • Initiated {format(new Date(c.opened_at), 'MMMM yyyy')} • Under direct supervision of Lead Counsel.
+            </p>
+          </motion.div>
+
+          {/* Workflow Timeline */}
+          <motion.div variants={item} className="card-organic p-10 bg-organic-mesh border-slate-200">
+             <div className="flex items-center justify-between mb-10">
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Registry Lifecycle</h3>
+                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">{c.status}</span>
+             </div>
+             
+             <div className="relative">
+                <div className="absolute top-1/2 left-0 w-full h-px bg-slate-100 -translate-y-1/2" />
+                <div className="relative flex justify-between">
+                   {STATUS_FLOW.map((s, i) => {
+                     const currentIndex = STATUS_FLOW.findIndex(sf => sf.value === c.status);
+                     const isActive = i <= currentIndex;
+                     const isCurrent = s.value === c.status;
+                     
+                     return (
+                       <button 
+                        key={s.value}
+                        onClick={() => updateStatus({ variables: { input: { id, status: s.value } } })}
+                        className="flex flex-col items-center gap-4 group relative z-10"
+                       >
+                         <div className={cn(
+                           "w-10 h-10 rounded-xl border-4 border-white transition-all duration-500 flex items-center justify-center shadow-lg",
+                           isCurrent ? "bg-blue-600 scale-125 rotate-3 shadow-blue-500/20" : 
+                           isActive ? "bg-slate-900" : "bg-slate-200"
+                         )}>
+                            {isActive && <CheckCircle2 size={16} className="text-white" />}
+                         </div>
+                         <span className={cn(
+                           "text-[9px] font-black uppercase tracking-widest transition-colors",
+                           isCurrent ? "text-blue-600" : isActive ? "text-slate-900" : "text-slate-300"
+                         )}>
+                           {s.label}
+                         </span>
+                       </button>
+                     );
+                   })}
+                </div>
+             </div>
+          </motion.div>
+
+          {/* Functional Tabs */}
+          <motion.div variants={item} className="space-y-10">
+            <Tabs defaultValue="overview" className="w-full">
+              <TabsList className="bg-slate-100/50 p-1.5 rounded-2xl h-14 w-fit mb-12">
+                {[
+                  { value: 'overview', label: 'Intelligence', icon: Info },
+                  { value: 'tasks', label: 'Docket', icon: CheckSquare, count: tasks.length },
+                  { value: 'documents', label: 'Vault', icon: FileText },
+                  { value: 'hearings', label: 'Calendar', icon: Gavel },
+                  { value: 'timeline', label: 'Audit', icon: History },
+                ].map(t => (
+                  <TabsTrigger 
+                    key={t.value} 
+                    value={t.value}
+                    className="h-11 rounded-xl px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm transition-all flex items-center gap-3"
+                  >
+                    <t.icon size={14} strokeWidth={2.5} /> {t.label}
+                    {t.count !== undefined && t.count > 0 && <span className="opacity-30">{t.count}</span>}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+
+              <div className="min-h-[500px]">
+                <TabsContent value="overview" className="outline-none space-y-12">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div className="card-organic p-8 space-y-8">
+                       <h3 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-3">
+                        <Sparkles size={18} className="text-blue-500" /> Executive Briefing
+                       </h3>
+                       <p className="text-sm text-slate-500 font-medium leading-relaxed">
+                          This matter has been active for {differenceInDays(new Date(), new Date(c.opened_at))} days. 
+                          Lead counsel has identified {tasks.filter((t:any) => t.priority === 'URGENT').length} urgent docket items requiring immediate resolution.
+                       </p>
+                       <div className="grid grid-cols-2 gap-6 pt-4">
+                          <div className="p-5 rounded-3xl bg-slate-50 border border-slate-100 shadow-inner">
+                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Resolution</p>
+                             <p className="text-2xl font-black text-slate-900 tracking-tighter">{progress}%</p>
+                          </div>
+                          <div className="p-5 rounded-3xl bg-slate-50 border border-slate-100 shadow-inner">
+                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Docket Items</p>
+                             <p className="text-2xl font-black text-slate-900 tracking-tighter">{tasks.length}</p>
+                          </div>
+                       </div>
+                    </div>
+                    
+                    <div className="card-organic p-8 space-y-8 bg-slate-950 text-white border-none relative overflow-hidden">
+                       <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16" />
+                       <h3 className="text-sm font-black text-white tracking-tight flex items-center gap-3 relative z-10">
+                        <Gavel size={18} className="text-blue-400" /> Next Milestone
+                       </h3>
+                       {hearings.length > 0 ? (
+                         <div className="space-y-4 relative z-10">
+                            <p className="text-xl font-black text-blue-400 font-serif-organic italic">{hearings[0].title}</p>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                               <Calendar size={12} /> {format(new Date(hearings[0].scheduled_at), 'MMMM d, yyyy • HH:mm')}
+                            </p>
+                            <p className="text-xs text-slate-300 font-medium leading-relaxed mt-4">
+                               Registry confirmed for {hearings[0].court || 'Primary Court'}.
+                            </p>
+                         </div>
+                       ) : (
+                         <p className="text-xs text-slate-400 font-medium italic relative z-10">No judicial sessions currently indexed.</p>
+                       )}
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="tasks" className="outline-none">
+                   <div className="bg-slate-50/50 p-1.5 rounded-[3rem] border border-slate-100 shadow-inner">
+                      <div className="card-organic p-10 min-h-[600px] border-none bg-white/70">
+                         <TaskKanban tasks={tasks} />
+                      </div>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="documents" className="outline-none">
+                  <div className="card-organic overflow-hidden border-slate-100">
+                    <DocumentsTable documents={docsData?.caseDocuments ?? []} caseId={id} />
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="hearings" className="outline-none space-y-8">
+                  <div className="flex justify-end">
+                     <Button onClick={() => setIsHearingModalOpen(true)} className="button-organic">
+                        <Plus size={18} strokeWidth={3} className="mr-2" /> Schedule Session
+                     </Button>
+                  </div>
+                  <div className="card-organic overflow-hidden border-slate-100">
+                     <HearingsList hearings={hearings} />
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="timeline" className="outline-none">
+                  <div className="max-w-2xl mx-auto py-8">
+                    <CaseTimeline caseId={id} />
+                  </div>
+                </TabsContent>
+              </div>
+            </Tabs>
+          </motion.div>
         </div>
 
-        <Tabs defaultValue="overview" className="w-full space-y-12">
-          <div className="p-1.5 bg-white/50 backdrop-blur-md border border-slate-200/60 rounded-[1.5rem] shadow-premium inline-flex overflow-hidden">
-            <TabsList className="bg-transparent h-12 p-0 gap-1 flex">
-              {[
-                { value: 'overview', icon: Info, label: 'Matter Intelligence' },
-                { value: 'tasks', icon: CheckSquare, label: 'Active Docket', count: tasks.length },
-                { value: 'documents', icon: FileText, label: 'Legal Vault' },
-                { value: 'hearings', icon: Gavel, label: 'Court Schedule' },
-                { value: 'timeline', icon: History, label: 'Audit Log' },
-              ].map(t => (
-                <TabsTrigger 
-                  key={t.value}
-                  value={t.value} 
-                  className="px-8 h-9 rounded-2xl font-black text-[10px] uppercase tracking-[0.15em] data-[state=active]:bg-slate-950 data-[state=active]:text-white transition-all shadow-none flex items-center gap-3 border-none"
-                >
-                  <t.icon size={14} strokeWidth={2.5} className={cn("transition-colors", t.value === 'overview' && "text-blue-500")} /> 
-                  {t.label}
-                  {t.count !== undefined && t.count > 0 && <span className="ml-1 opacity-40 font-mono">{t.count}</span>}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-
-          <div className="min-h-[600px]">
-            <TabsContent value="overview" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-700 outline-none">
-              <CaseOverview case={c} tasks={tasks} hearings={hearings} />
-            </TabsContent>
-            
-            <TabsContent value="tasks" className="mt-0 outline-none">
-              <div className="bg-slate-50/40 p-10 rounded-[3rem] border border-slate-100/50 shadow-inner">
-                <MemoizedTaskKanban tasks={tasks} />
-              </div>
-            </TabsContent>
-
-            <TabsContent value="documents" className="mt-0 outline-none">
-              <Card className="border-none shadow-premium rounded-[3rem] overflow-hidden bg-white/50 backdrop-blur-sm">
-                <MemoizedDocumentsTable documents={docsData?.caseDocuments ?? []} caseId={id} />
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="hearings" className="mt-0 outline-none">
-              <div className="max-w-4xl mx-auto space-y-10">
-                <div className="flex items-center justify-between px-2">
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em] flex items-center gap-3">
-                      <Gavel size={18} className="text-blue-600" /> Judicial Calendar
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">Scheduled court appearances and formal sessions.</p>
-                  </div>
-                  <Button onClick={() => setIsHearingModalOpen(true)} variant="accent" className="h-12 rounded-2xl px-8 font-black uppercase text-[10px] tracking-widest shadow-2xl">
-                    <Plus size={18} strokeWidth={3} className="mr-2" /> New Schedule
-                  </Button>
+        {/* Intelligence Sidebar */}
+        <div className="w-full xl:w-[400px] shrink-0 space-y-12">
+          {/* Action Center */}
+          <motion.div variants={item} className="card-organic p-10 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group">
+             <div className="absolute -top-12 -right-12 w-48 h-48 bg-blue-600/10 rounded-full blur-[80px] transition-transform duration-1000 group-hover:scale-150" />
+             <div className="relative z-10 space-y-10">
+                <div className="space-y-2">
+                   <h3 className="text-2xl font-black tracking-tighter leading-none">Command Center</h3>
+                   <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Operational Protocol</p>
                 </div>
-                <Card className="border-none shadow-premium bg-white rounded-[3rem] overflow-hidden">
-                  <MemoizedHearingsList hearings={hearings} />
-                </Card>
-              </div>
-            </TabsContent>
+                
+                <div className="space-y-4">
+                   <PermissionGate permission="task:create">
+                     <Button onClick={() => setIsTaskModalOpen(true)} className="w-full h-14 bg-white text-slate-950 hover:bg-slate-50 transition-all rounded-2xl font-black uppercase text-[10px] tracking-widest flex justify-between px-8">
+                        Assign Task <ArrowRight size={16} strokeWidth={3} />
+                     </Button>
+                   </PermissionGate>
+                   <PermissionGate permission="document:upload">
+                     <Button onClick={() => setIsUploadModalOpen(true)} variant="outline" className="w-full h-14 border-white/10 text-white hover:bg-white/5 rounded-2xl font-black uppercase text-[10px] tracking-widest flex justify-between px-8">
+                        File Instrument <ArrowRight size={16} strokeWidth={3} />
+                     </Button>
+                   </PermissionGate>
+                </div>
+                
+                <div className="pt-8 border-t border-white/5">
+                   <PermissionGate permission="case:archive">
+                      <Button onClick={handleArchive} disabled={archiving} variant="ghost" className="w-full justify-start text-rose-500/60 hover:text-rose-400 hover:bg-rose-500/5 h-10 font-black uppercase text-[10px] tracking-widest gap-4">
+                        <Archive size={18} /> {archiving ? 'Retiring...' : 'Retire Matter'}
+                      </Button>
+                   </PermissionGate>
+                </div>
+             </div>
+          </motion.div>
 
-            <TabsContent value="timeline" className="mt-0 outline-none">
-              <div className="max-w-2xl mx-auto py-12">
-                <MemoizedCaseTimeline caseId={id} />
-              </div>
-            </TabsContent>
-          </div>
-        </Tabs>
+          {/* Stakeholders Profile */}
+          <motion.div variants={item} className="space-y-8">
+             <div className="flex items-center gap-3 px-2">
+                <Users size={18} className="text-blue-600" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Stakeholders</h3>
+             </div>
+             
+             <div className="space-y-4">
+                {/* Lead Counsel */}
+                <div className="card-organic p-6 flex items-center gap-5 group hover:border-blue-100 transition-all duration-500">
+                   <Avatar className="h-14 w-14 rounded-2xl border-4 border-white shadow-md group-hover:scale-110 transition-transform">
+                      <AvatarImage src={c.assigned_lawyer?.avatar_url} />
+                      <AvatarFallback className="bg-slate-950 text-blue-500 font-black text-xs">
+                         {c.assigned_lawyer?.full_name?.slice(0, 2).toUpperCase() || '??'}
+                      </AvatarFallback>
+                   </Avatar>
+                   <div>
+                      <p className="text-base font-black text-slate-900 tracking-tight">{c.assigned_lawyer?.full_name || 'Counsel Unassigned'}</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
+                        <ShieldCheck size={12} className="text-blue-500" /> Lead Strategist
+                      </p>
+                   </div>
+                </div>
+
+                {/* Primary Client */}
+                <div className="card-organic p-6 flex items-center gap-5 group hover:border-blue-100 transition-all duration-500 bg-slate-50/50">
+                   <div className="w-14 h-14 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-blue-600 shadow-sm group-hover:rotate-6 transition-transform">
+                      <Building2 size={24} strokeWidth={2.5} />
+                   </div>
+                   <div className="min-w-0 flex-1">
+                      <p className="text-base font-black text-slate-900 tracking-tight truncate">{c.client?.full_name || 'Individual Petitioner'}</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 truncate">
+                         {c.client?.company || 'Authenticated Client'}
+                      </p>
+                   </div>
+                   <Link href="/clients" className="text-slate-300 hover:text-blue-600 transition-colors">
+                      <ExternalLink size={18} />
+                   </Link>
+                </div>
+             </div>
+          </motion.div>
+        </div>
       </div>
 
-      {/* Side Intelligence Panel */}
-      <div className="w-full xl:w-96 shrink-0 space-y-10">
-        {/* Quick Actions Panel */}
-        <Card className="border-none shadow-premium rounded-[3rem] bg-white overflow-hidden p-2">
-          <div className="p-8 space-y-8">
-            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] px-2 flex items-center gap-3">
-              <Activity size={16} className="text-blue-600" /> Control Center
-            </h3>
-            <div className="grid grid-cols-1 gap-4">
-              <PermissionGate permission="hearing:create">
-                <Button 
-                  onClick={() => setIsHearingModalOpen(true)}
-                  className="w-full justify-between h-16 bg-slate-950 text-white rounded-[1.5rem] font-bold shadow-2xl hover:shadow-blue-900/20 group pr-8"
-                >
-                  <div className="flex items-center">
-                    <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center mr-5 group-hover:scale-110 transition-transform duration-500">
-                      <Gavel size={20} className="text-blue-400" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-[11px] uppercase tracking-[0.2em] font-black">Schedule Hearing</span>
-                  </div>
-                  <ChevronRight size={18} className="opacity-30 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </PermissionGate>
-              <PermissionGate permission="task:create">
-                <Button 
-                  onClick={() => setIsTaskModalOpen(true)}
-                  variant="outline"
-                  className="w-full justify-between h-16 border-slate-100 hover:bg-slate-50 transition-all rounded-[1.5rem] group pr-8 shadow-sm"
-                >
-                  <div className="flex items-center">
-                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mr-5 group-hover:scale-110 transition-transform duration-500">
-                      <CheckSquare size={20} className="text-slate-400" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-[11px] uppercase tracking-[0.2em] font-black text-slate-700">Delegate Task</span>
-                  </div>
-                  <ChevronRight size={18} className="opacity-30 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </PermissionGate>
-              <PermissionGate permission="document:upload">
-                <Button 
-                  onClick={() => setIsUploadModalOpen(true)}
-                  variant="outline"
-                  className="w-full justify-between h-16 border-slate-100 hover:bg-slate-50 transition-all rounded-[1.5rem] group pr-8 shadow-sm"
-                >
-                  <div className="flex items-center">
-                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mr-5 group-hover:scale-110 transition-transform duration-500">
-                      <FileUp size={20} className="text-slate-400" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-[11px] uppercase tracking-[0.2em] font-black text-slate-700">File Document</span>
-                  </div>
-                  <ChevronRight size={18} className="opacity-30 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </PermissionGate>
-              
-              <div className="pt-6 mt-4 border-t border-slate-100">
-                <PermissionGate permission="case:archive">
-                  <Button 
-                    onClick={handleArchive}
-                    disabled={archiving}
-                    variant="ghost" 
-                    className="w-full justify-start h-12 text-rose-500/60 hover:text-rose-600 hover:bg-rose-50 font-black uppercase text-[10px] tracking-[0.25em] rounded-2xl gap-4"
-                  >
-                    <Archive size={18} strokeWidth={2.5} /> 
-                    {archiving ? 'Archiving...' : 'Archive Matter'}
-                  </Button>
-                </PermissionGate>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* Dynamic Personnel & Metrics Panel */}
-        <Card className="border-none shadow-premium rounded-[3rem] bg-white overflow-hidden p-2">
-          <CardHeader className="p-8 pb-4">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-3">
-              <Users size={16} className="text-blue-600" /> Matter Intelligence
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-8 pt-4 space-y-10">
-            {/* Lead Counsel */}
-            <div className="space-y-5">
-              <p className="text-[9px] text-slate-300 uppercase font-black tracking-widest px-1">Assigned Legal Lead</p>
-              <div className="flex items-center gap-5 p-5 rounded-[2rem] bg-slate-50 border border-slate-100/50 group hover:border-blue-200 transition-all shadow-inner">
-                <Avatar className="h-14 w-14 border-4 border-white shadow-premium rounded-[1.25rem]">
-                  <AvatarImage src={c.assigned_lawyer?.avatar_url} className="rounded-[1.25rem]" />
-                  <AvatarFallback className="bg-slate-950 text-blue-500 font-black text-xs rounded-[1.25rem]">
-                    {c.assigned_lawyer?.full_name?.slice(0, 2).toUpperCase() || '??'}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="text-base font-black text-slate-900 truncate tracking-tighter">{c.assigned_lawyer?.full_name || 'Unassigned Counsel'}</p>
-                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1.5 flex items-center gap-2">
-                    <ShieldCheck size={12} className="text-blue-500" />
-                    {c.assigned_lawyer?.role?.replace('_', ' ') || 'Strategy'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Client Context */}
-            <div className="space-y-5">
-              <p className="text-[9px] text-slate-300 uppercase font-black tracking-widest px-1">Petitioner Profile</p>
-              <div className="flex items-center gap-5 p-5 rounded-[2rem] bg-slate-50 border border-slate-100/50 group hover:border-blue-200 transition-all shadow-inner">
-                <div className="w-14 h-14 rounded-[1.25rem] bg-white shadow-sm border border-slate-100 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                  <Building2 size={24} className="text-blue-600" strokeWidth={2.5} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-black text-slate-900 truncate tracking-tighter">{c.client?.full_name || 'Personal Matter'}</p>
-                  <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1.5 truncate">
-                    {c.client?.company || 'Certified Private Client'}
-                  </p>
-                </div>
-                {c.client?.id && (
-                  <Link href={`/clients`} className="ml-auto p-2 text-slate-300 hover:text-blue-600 transition-colors">
-                    <ExternalLink size={16} strokeWidth={2.5} />
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            {/* Workflow Progress */}
-            <div className="space-y-5 pt-4">
-              <div className="flex items-center justify-between px-1">
-                <p className="text-[9px] text-slate-300 uppercase font-black tracking-widest">Matter Resolution</p>
-                <Badge variant="outline" className="h-5 px-2 border-slate-100 text-[8px] font-black uppercase tracking-widest text-emerald-600">Syncing</Badge>
-              </div>
-              <div className="flex items-end justify-between px-1">
-                <span className="text-4xl font-black text-slate-900 tracking-tighter leading-none">
-                  {Math.round((completedTasksCount / (tasks.length || 1)) * 100)}%
-                </span>
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{completedTasksCount} / {tasks.length} Resolved</span>
-              </div>
-              <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden p-0.5">
-                <div 
-                  className="h-full bg-emerald-500 shadow-glow-success rounded-full transition-all duration-1000 ease-out" 
-                  style={{ width: `${(completedTasksCount / (tasks.length || 1)) * 100}%` }}
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Modals */}
+      {/* Registry Modals */}
       <Modal 
         isOpen={isHearingModalOpen} 
         onClose={() => setIsHearingModalOpen(false)} 
-        title="Registry Update: New Hearing"
-        description={`Set up a new court appearance for matter: ${c.title}`}
+        title="Schedule Judicial Session"
+        description="Integrate a new court date or formal hearing into the matter index."
         size="lg"
       >
         <HearingForm onSuccess={() => setIsHearingModalOpen(false)} onCancel={() => setIsHearingModalOpen(false)} />
@@ -425,8 +419,8 @@ export default function CaseWorkspacePage() {
       <Modal 
         isOpen={isUploadModalOpen} 
         onClose={() => setIsUploadModalOpen(false)} 
-        title="Vault Operation: Upload Instrument"
-        description="Synchronize a new legal document or proof of service with the matter registry."
+        title="Vault Operation: File Instrument"
+        description="Synchronize a new legal document or proof of service with the matter vault."
         size="lg"
       >
         <ServiceProofForm 
@@ -440,7 +434,7 @@ export default function CaseWorkspacePage() {
         isOpen={isTaskModalOpen} 
         onClose={() => setIsTaskModalOpen(false)} 
         title="Docket Entry: Assign Responsibility"
-        description={`Initialize a new task assignment for matter: ${c.title}`}
+        description="Initialize a new task assignment within the matter docket."
         size="lg"
       >
         <TaskForm 
@@ -449,106 +443,6 @@ export default function CaseWorkspacePage() {
           onCancel={() => setIsTaskModalOpen(false)} 
         />
       </Modal>
-    </div>
+    </motion.div>
   );
 }
-
-const CaseOverview = memo(({ case: c, tasks, hearings }: { case: any, tasks: any[], hearings: any[] }) => {
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-      <div className="space-y-10">
-        <div className="space-y-8">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-3">
-              <History size={18} className="text-blue-600" /> Recent Registry Events
-            </h3>
-            <Badge variant="outline" className="text-[9px] font-black tracking-widest uppercase border-slate-100 px-3">Live Index</Badge>
-          </div>
-          <div className="bg-white p-4 rounded-[3rem] border border-slate-100/50 shadow-premium">
-            <MemoizedCaseTimeline caseId={c.id} />
-          </div>
-        </div>
-      </div>
-      
-      <div className="space-y-12">
-        <div className="space-y-8">
-          <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] px-1 flex items-center gap-3">
-            <Sparkles size={18} className="text-blue-600" /> Next Strategic Milestone
-          </h3>
-          {hearings.length > 0 ? (
-            <Card className="bg-slate-950 border-none shadow-2xl p-10 rounded-[3rem] relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full blur-[100px] -mr-32 -mt-32 group-hover:bg-blue-600/20 transition-all duration-1000" />
-              <div className="flex items-center justify-between mb-8 relative z-10">
-                <Badge variant="warning" className="font-black h-7 px-4 shadow-2xl shadow-amber-900/20 text-[10px]">UPCOMING JUDICIAL SESSION</Badge>
-                <span className="text-[12px] font-black font-mono text-slate-500 uppercase tracking-[0.2em]">{format(new Date(hearings[0].scheduled_at), 'HH:mm')}</span>
-              </div>
-              <p className="text-3xl font-black text-white leading-tight relative z-10 group-hover:text-blue-400 transition-colors tracking-tighter">{hearings[0].title}</p>
-              <div className="flex items-center gap-4 mt-6 relative z-10 bg-white/5 backdrop-blur-md p-4 rounded-[1.5rem] border border-white/5">
-                <div className="w-10 h-10 rounded-xl bg-blue-600/20 flex items-center justify-center">
-                  <MapPin size={18} className="text-blue-400" strokeWidth={2.5} />
-                </div>
-                <p className="text-sm font-bold text-slate-300 truncate">{hearings[0].court}</p>
-              </div>
-              <div className="mt-10 pt-8 border-t border-white/10 relative z-10">
-                <p className="text-base font-black text-white flex items-center gap-3">
-                  <Calendar size={20} className="text-blue-500" strokeWidth={2.5} />
-                  {format(new Date(hearings[0].scheduled_at), 'EEEE, MMMM d, yyyy')}
-                </p>
-              </div>
-            </Card>
-          ) : (
-            <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[3rem] bg-slate-50/30">
-              <div className="w-20 h-20 bg-white rounded-[2rem] shadow-premium flex items-center justify-center mx-auto mb-6 border border-slate-50">
-                <Calendar size={32} className="text-slate-200" strokeWidth={1.5} />
-              </div>
-              <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">No Hearings Indexed</p>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-8">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-3">
-              <ShieldCheck size={18} className="text-blue-600" /> Pending Docket Items
-            </h3>
-            <Badge variant="outline" className="text-[9px] font-black text-blue-600 uppercase tracking-widest border-blue-100 bg-blue-50 px-3 h-6">Urgent Focus</Badge>
-          </div>
-          <div className="space-y-4">
-            {tasks.filter((t: any) => t.status !== 'COMPLETED').slice(0, 4).map((t: any) => (
-              <Card key={t.id} className="p-6 border-none shadow-premium hover:shadow-xl hover:-translate-y-1 transition-all duration-500 group cursor-pointer bg-white rounded-[1.5rem]">
-                <div className="flex items-center justify-between gap-6">
-                  <div className="flex flex-col gap-2 min-w-0">
-                    <p className="text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate tracking-tight">{t.title}</p>
-                    <div className="flex items-center gap-4">
-                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest flex items-center gap-2">
-                        <Scale size={12} className="text-blue-500/40" strokeWidth={2.5} /> {t.type || 'LITIGATION'}
-                      </p>
-                      {t.due_date && (
-                        <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest flex items-center gap-2">
-                          <Clock size={12} className="text-blue-500/40" strokeWidth={2.5} /> {format(new Date(t.due_date), 'MMM d')}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <Badge variant={t.priority === 'URGENT' ? 'destructive' : 'outline'} className="text-[9px] px-3 font-black uppercase shadow-none h-7 border-slate-100 rounded-lg">
-                    {t.priority.toLowerCase()}
-                  </Badge>
-                </div>
-              </Card>
-            ))}
-            {tasks.filter((t: any) => t.status !== 'COMPLETED').length === 0 && (
-              <div className="py-16 text-center border-2 border-dashed border-slate-100 rounded-[3rem] bg-slate-50/30">
-                <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-100">
-                  <CheckCircle2 size={32} className="text-emerald-400" />
-                </div>
-                <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">All Docket Items Resolved</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
-
-CaseOverview.displayName = 'CaseOverview';
