@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -66,9 +67,11 @@ const item = {
 };
 
 export default function ActivitiesPage() {
+  const { user, loading: userLoading } = useCurrentUser();
   const { data, loading } = useQuery(GET_RECENT_ACTIVITIES, { 
     variables: { limit: 50 },
-    fetchPolicy: 'network-only' 
+    fetchPolicy: 'network-only',
+    skip: userLoading || !user
   });
   const activities = data?.recentActivities ?? [];
 
