@@ -9,241 +9,211 @@ import {
   FileText, 
   UsersRound,
   ArrowUpRight,
-  Clock,
-  LayoutDashboard,
   Plus,
-  Sparkles,
-  Search,
   ArrowRight,
-  ShieldCheck,
   TrendingUp,
-  ChevronRight
+  Clock,
+  Activity,
+  ChevronRight,
+  Gavel,
+  ShieldCheck,
+  Sparkles,
+  LayoutDashboard,
+  Search
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { GET_DASHBOARD_STATS, GET_UPCOMING_HEARINGS, GET_TASKS } from '@/lib/graphql';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TaskKanban } from '@/components/tasks/TaskKanban';
-import { HearingsList } from '@/components/dashboard/HearingsList';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
 import { CasePipeline } from '@/components/dashboard/CasePipeline';
+import { HearingsList } from '@/components/dashboard/HearingsList';
 import { FirmActivities } from '@/components/dashboard/FirmActivities';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/Skeleton';
-
-const MemoizedTaskKanban = memo(TaskKanban);
-const MemoizedHearingsList = memo(HearingsList);
-const MemoizedCasePipeline = memo(CasePipeline);
+import Link from 'next/link';
+import { PageHeader } from '@/components/shared/PageHeader';
 
 const container = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.1
-    }
+    transition: { staggerChildren: 0.05 }
   }
 };
 
 const item = {
   hidden: { y: 20, opacity: 0 },
-  show: { y: 0, opacity: 1 }
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
 };
 
-import { PageHeader } from '@/components/shared/PageHeader';
-
 export default function DashboardPage() {
-  const { user } = useCurrentUser();
   const router = useRouter();
-  
-  const { data: statsData, loading: statsLoading } = useQuery(GET_DASHBOARD_STATS);
-  const { data: hearingsData } = useQuery(GET_UPCOMING_HEARINGS);
-  const { data: tasksData } = useQuery(GET_TASKS);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data: statsData, loading: statsLoading } = useQuery(GET_DASHBOARD_STATS, {
+    skip: userLoading || !user
+  });
+  const { data: hearingsData } = useQuery(GET_UPCOMING_HEARINGS, {
+    skip: userLoading || !user
+  });
+  const { data: tasksData } = useQuery(GET_TASKS, {
+    skip: userLoading || !user
+  });
 
   const stats = statsData?.dashboardStats;
-  const priorityTasks = useMemo(() => tasksData?.tasks?.slice(0, 8) ?? [], [tasksData?.tasks]);
-  const upcomingHearings = useMemo(() => hearingsData?.upcomingHearings ?? [], [hearingsData?.upcomingHearings]);
-
-  const metricCards = useMemo(() => [
-    { label: 'Active Litigation', value: stats?.activeCases, icon: Briefcase, color: 'text-blue-600', bg: 'bg-blue-50/50', gradient: 'from-blue-500/10 to-transparent' },
-    { label: 'Pending Tasks', value: stats?.pendingTasks, icon: CheckSquare, color: 'text-indigo-600', bg: 'bg-indigo-50/50', gradient: 'from-indigo-500/10 to-transparent' },
-    { label: 'Upcoming Hearings', value: stats?.upcomingHearings, icon: Calendar, color: 'text-purple-600', bg: 'bg-purple-50/50', gradient: 'from-purple-500/10 to-transparent' },
-    { label: 'Total Clients', value: stats?.totalClients, icon: UsersRound, color: 'text-emerald-600', bg: 'bg-emerald-50/50', gradient: 'from-emerald-500/10 to-transparent' },
-    { label: 'Vault Documents', value: stats?.documentsUploaded, icon: FileText, color: 'text-slate-600', bg: 'bg-slate-50/50', gradient: 'from-slate-500/10 to-transparent' },
-  ], [stats]);
+  const upcomingHearings = hearingsData?.upcomingHearings?.slice(0, 4) ?? [];
 
   return (
     <motion.div 
       variants={container}
       initial="hidden"
       animate="show"
-      className="space-y-10 max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12"
+      className="space-y-16 pb-24 pt-4 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto"
     >
-      <PageHeader 
-        title={`Greetings, ${user?.full_name?.split(' ')[0] || 'Counsel'}`}
-        subtitle="Judicial Command Center"
-        description="Unified firm intelligence & real-time registry synchronization."
-        icon={LayoutDashboard}
-        actions={
-          <>
-            <Button 
-              variant="outline" 
-              className="rounded-xl border-slate-200 h-11 px-6 hover:bg-white hover:shadow-premium transition-all font-black uppercase tracking-widest text-[9px] group bg-slate-50/50"
-            >
-              <Search size={16} className="mr-2 text-slate-400 group-hover:text-slate-900 transition-colors" />
-              Global Search
-            </Button>
-            <Button 
-              onClick={() => router.push('/cases?new=true')} 
-              className="rounded-xl bg-slate-950 h-11 px-6 shadow-xl shadow-slate-200 hover:shadow-premium-hover hover:-translate-y-0.5 active:translate-y-0 transition-all font-black uppercase tracking-widest text-[9px] gap-2"
-            >
-              <Plus size={16} strokeWidth={3} />
-              Register Matter
-            </Button>
-          </>
-        }
-      />
-
-
-      {/* Metrics Section */}
-      <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-        {statsLoading ? (
-          Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 rounded-2xl border border-slate-50 shadow-soft" />
-          ))
-        ) : (
-          metricCards.map((m) => (
-            <Card key={m.label} className="border-none shadow-premium hover:shadow-premium-hover transition-all duration-500 bg-white/60 backdrop-blur-xl group rounded-2xl overflow-hidden relative border border-white/40">
-              <div className={cn("absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-700", m.gradient)} />
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-start justify-between">
-                  <div className={cn("p-3 rounded-xl transition-all duration-500 group-hover:scale-110 shadow-sm border border-slate-100 bg-white", m.bg)}>
-                    <m.icon size={20} className={m.color} />
-                  </div>
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-slate-200 group-hover:text-blue-600 group-hover:bg-blue-50 transition-all duration-500">
-                    <ArrowUpRight size={18} strokeWidth={2.5} />
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <p className="text-3xl font-black text-slate-900 tracking-tighter mb-1 group-hover:translate-x-1 transition-transform duration-500">
-                    {m.value ?? '0'}
-                  </p>
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                    {m.label}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
+      {/* Editorial Header */}
+      <motion.div variants={item} className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-12 bg-slate-300" />
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Firm Overview</span>
+          </div>
+          <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] flex flex-col">
+            <span>Intelligence</span>
+            <span className="text-blue-600 font-serif-organic italic opacity-90">for the registry.</span>
+          </h1>
+          <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-lg">
+            Welcome back, {user?.full_name?.split(' ')[0] || 'Counsel'}. Your firm's strategic workspace is synchronized and secure.
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-4">
+           <Button 
+            onClick={() => router.push('/cases?new=true')}
+            className="button-organic min-w-[220px]"
+          >
+            <Plus size={18} strokeWidth={3} className="mr-2" />
+            Register Matter
+          </Button>
+        </div>
       </motion.div>
 
-      {/* Main Grid Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        <div className="xl:col-span-8 space-y-12">
-          {/* Pipeline Component */}
-          <motion.div variants={item} className="space-y-4">
-            <div className="flex items-center gap-3 px-2">
-              <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center shadow-lg">
-                <TrendingUp size={18} strokeWidth={2.5} className="text-white" />
-              </div>
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">Matter Lifecycle</h2>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Registry intelligence & progression</p>
-              </div>
+      {/* Organic Metrics Grid */}
+      <motion.div variants={item} className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+        {[
+          { label: 'Active Litigation', value: stats?.activeCases, icon: Briefcase, color: 'text-blue-600' },
+          { label: 'Unresolved Tasks', value: stats?.pendingTasks, icon: CheckSquare, color: 'text-indigo-600' },
+          { label: 'Docket Sessions', value: stats?.upcomingHearings, icon: Calendar, color: 'text-amber-600' },
+          { label: 'Onboarded Clients', value: stats?.totalClients, icon: UsersRound, color: 'text-emerald-600' },
+        ].map((s, i) => (
+          <div 
+            key={i} 
+            className="card-organic card-organic-hover p-8 group relative overflow-hidden"
+          >
+             <div className="absolute top-0 right-0 w-32 h-32 bg-slate-50 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-blue-50 transition-colors" />
+             <div className="relative z-10">
+                <div className={cn("w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mb-6 shadow-inner transition-transform group-hover:rotate-6", s.color)}>
+                  <s.icon size={22} strokeWidth={2.5} />
+                </div>
+                <p className="text-4xl font-black text-slate-950 tracking-tighter">{s.value || '0'}</p>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2">{s.label}</p>
+             </div>
+          </div>
+        ))}
+      </motion.div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* Main Strategic Column */}
+        <div className="lg:col-span-8 space-y-12">
+          {/* Visual Pipeline */}
+          <motion.div variants={item} className="card-organic p-10 bg-organic-mesh relative group">
+            <div className="flex items-center justify-between mb-10">
+               <div>
+                 <h3 className="text-lg font-black text-slate-900 tracking-tight">Matter Pipeline Resolution</h3>
+                 <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">Lifecycle Tracking</p>
+               </div>
+               <Badge variant="outline" className="badge-organic bg-white/50 border-slate-200">Live Sync</Badge>
             </div>
-            <MemoizedCasePipeline statusBreakdown={stats?.statusBreakdown} />
+            <CasePipeline statusBreakdown={stats?.statusBreakdown} />
           </motion.div>
-          
-          {/* Task Board Section */}
+
+          {/* Activity Timeline Section */}
           <motion.div variants={item} className="space-y-6">
             <div className="flex items-center justify-between px-2">
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-white border border-slate-100 flex items-center justify-center shadow-sm">
-                  <CheckSquare size={20} className="text-slate-950" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 tracking-tight">Active Docket</h2>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Critical deliverables & timelines</p>
-                </div>
-              </div>
-              <Button 
-                variant="ghost" 
-                onClick={() => router.push('/tasks')}
-                className="rounded-xl text-slate-400 hover:text-slate-950 font-black text-[9px] uppercase tracking-[0.2em] group px-4 h-9"
-              >
-                Full Docket <ArrowRight size={14} className="ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
+              <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-3">
+                <Activity size={18} className="text-blue-600" /> Registry Pulse
+              </h3>
+              <Link href="/activities" className="text-[10px] font-black text-blue-600 uppercase tracking-widest hover:underline flex items-center gap-2 group">
+                Full Audit Trail <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+              </Link>
             </div>
-            <div className="bg-slate-100/40 p-1.5 rounded-[2rem] border border-slate-200/50 shadow-inner overflow-hidden">
-              <div className="bg-white/70 backdrop-blur-xl p-6 rounded-[1.8rem] min-h-[400px] border border-white/50">
-                <MemoizedTaskKanban tasks={priorityTasks} />
-              </div>
+            <div className="card-organic overflow-hidden">
+               <FirmActivities />
             </div>
           </motion.div>
         </div>
 
-        <div className="xl:col-span-4 space-y-10">
-          {/* Activity Sidebar */}
-          <motion.div variants={item}>
-            <FirmActivities />
+        {/* Intelligence Sidebar */}
+        <div className="lg:col-span-4 space-y-12">
+          {/* Judicial Sessions */}
+          <motion.div variants={item} className="space-y-8">
+             <div className="flex items-center gap-3 px-2">
+                <Gavel size={18} className="text-blue-600" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Judicial Sessions</h3>
+             </div>
+             
+             {upcomingHearings.length > 0 ? (
+               <div className="space-y-4">
+                 <HearingsList hearings={upcomingHearings} />
+                 <Button 
+                    variant="ghost" 
+                    onClick={() => router.push('/calendar')}
+                    className="w-full h-12 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 rounded-2xl transition-all"
+                  >
+                    View Full Schedule <ChevronRight size={14} className="ml-2" />
+                  </Button>
+               </div>
+             ) : (
+               <div className="card-organic p-12 text-center border-dashed bg-slate-50/30">
+                  <Calendar size={32} className="mx-auto text-slate-200 mb-4" />
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-relaxed">No judicial sessions docketed for this period.</p>
+               </div>
+             )}
           </motion.div>
 
-          {/* Calendar Component */}
-          <motion.div variants={item}>
-            <Card className="border-none shadow-premium bg-white/60 backdrop-blur-xl rounded-2xl overflow-hidden group border border-white/40">
-              <div className="p-6 border-b border-slate-100/50 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-white border border-slate-100 rounded-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm">
-                    <Calendar size={18} className="text-slate-950" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900 tracking-tight">Judicial Calendar</h3>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Upcoming Sessions</p>
-                  </div>
-                </div>
-                <Badge className="font-black text-[8px] uppercase tracking-[0.2em] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border-none">Live Sync</Badge>
+          {/* System Protocol Banner */}
+          <motion.div variants={item} className="card-organic p-8 bg-slate-900 text-white relative overflow-hidden group">
+            <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl transition-transform duration-1000 group-hover:scale-150" />
+            <div className="relative z-10 space-y-6">
+              <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner">
+                <ShieldCheck size={24} className="text-blue-400" />
               </div>
-              <div className="px-1">
-                <MemoizedHearingsList hearings={upcomingHearings} />
+              <div className="space-y-2">
+                <h4 className="text-lg font-black tracking-tight leading-none">Security Protocol Active</h4>
+                <p className="text-[11px] text-slate-400 font-medium leading-relaxed uppercase tracking-widest">
+                  Your session is protected with AES-256 encryption. All registry modifications are audit-indexed.
+                </p>
               </div>
-              <div className="p-6 bg-slate-50/50 border-t border-slate-100/50">
-                <Button 
-                  variant="ghost" 
-                  onClick={() => router.push('/calendar')}
-                  className="w-full h-11 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-950 transition-all group"
-                >
-                  Explore Full Schedule <ChevronRight size={14} strokeWidth={3} className="ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </div>
-            </Card>
-          </motion.div>
-
-          {/* Premium Banner */}
-          <motion.div variants={item}>
-            <div className="bg-slate-950 rounded-[2rem] p-8 relative overflow-hidden group shadow-xl">
-              <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-[100px] -mr-40 -mt-40 transition-all duration-1000 group-hover:bg-blue-500/20 group-hover:scale-110" />
-              <div className="relative z-10 space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-2xl border border-white/10 flex items-center justify-center shadow-2xl">
-                    <ShieldCheck size={22} className="text-white animate-pulse" />
-                  </div>
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Security Protocol</h4>
-                </div>
-                <div className="space-y-3">
-                  <p className="text-xl font-black text-white leading-tight tracking-tight italic">
-                    "Compliance is the cornerstone of judicial excellence."
-                  </p>
-                  <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                    Annual bar renewals are due by month-end. Ensure your credentials are current in the secure vault.
-                  </p>
-                </div>
-                <Button className="w-full h-11 bg-white text-slate-950 font-black rounded-xl hover:bg-slate-50 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl text-[9px] uppercase tracking-[0.2em]">
-                  Acknowledge Protocol
-                </Button>
-              </div>
+              <Button 
+                onClick={() => router.push('/settings')}
+                className="w-full bg-white text-slate-950 hover:bg-slate-100 rounded-xl h-12 font-black uppercase text-[9px] tracking-[0.2em] transition-all"
+              >
+                Security Settings
+              </Button>
             </div>
+          </motion.div>
+          
+          {/* Quick Help Link */}
+          <motion.div variants={item} className="px-2">
+             <div className="flex items-center justify-between p-6 card-organic bg-slate-50/50 border-slate-100">
+                <div className="flex items-center gap-4">
+                   <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                      <Sparkles size={18} className="text-blue-500" />
+                   </div>
+                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Help Center</span>
+                </div>
+                <ArrowRight size={16} className="text-slate-300" />
+             </div>
           </motion.div>
         </div>
       </div>
