@@ -41,6 +41,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -60,7 +61,10 @@ const item = {
 };
 
 export default function ReportsPage() {
-  const { data: statsData, loading } = useQuery(GET_DASHBOARD_STATS);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data: statsData, loading } = useQuery(GET_DASHBOARD_STATS, {
+    skip: userLoading || !user
+  });
   const stats = statsData?.dashboardStats;
 
   const statusData = stats?.statusBreakdown?.map((s: any) => ({
