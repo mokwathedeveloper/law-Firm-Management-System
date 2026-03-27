@@ -1,8 +1,7 @@
 import { Resolver, Query, Mutation, Args, ResolveField, Parent } from '@nestjs/graphql';
 import { UseGuards, BadRequestException } from '@nestjs/common';
-import { CasesService } from './cases.service';
 import { Case } from './case.entity';
-import { CreateCaseInput, UpdateCaseStatusInput } from './cases.dto';
+import { CreateCaseInput, UpdateCaseStatusInput, PaginatedCases } from './cases.dto';
 import { GqlAuthGuard } from '../common/guards/gql-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { NotArchivedGuard } from '../common/guards/not-archived.guard';
@@ -12,13 +11,20 @@ import { User } from '../users/user.type';
 import { UserEntity } from '../users/user.entity';
 import { Client } from '../clients/client.entity';
 import { CasesLoader } from './cases.loader';
+import { GetCasesUseCase } from './use-cases/get-cases.use-case';
+import { CreateCaseUseCase } from './use-cases/create-case.use-case';
+import { GetCaseUseCase } from './use-cases/get-case.use-case';
+import { UpdateCaseStatusUseCase } from './use-cases/update-case-status.use-case';
 
 @Resolver(() => Case)
 @UseGuards(GqlAuthGuard, RolesGuard)
 export class CasesResolver {
   constructor(
-    private casesService: CasesService,
     private casesLoader: CasesLoader,
+    private getCasesUseCase: GetCasesUseCase,
+    private getCaseUseCase: GetCaseUseCase,
+    private createCaseUseCase: CreateCaseUseCase,
+    private updateCaseStatusUseCase: UpdateCaseStatusUseCase,
   ) {}
 
   @ResolveField(() => UserEntity, { nullable: true })
@@ -33,27 +39,29 @@ export class CasesResolver {
     return this.casesLoader.clientsLoader.load(c.client_id);
   }
 
-  @Query(() => [Case])
+  @Query(() => PaginatedCases)
   @RequirePermission('case:read')
-  cases(
+  async cases(
     @Args('limit', { nullable: true, defaultValue: 50 }) limit: number,
     @Args('offset', { nullable: true, defaultValue: 0 }) offset: number,
     @CurrentUser() user: User,
     @Args('tenantId', { nullable: true }) tenantId?: string,
   ) {
     const resolvedTenantId = user.tenant_id ?? tenantId;
-    return this.casesService.getCases(resolvedTenantId, limit, offset);
+    return this.getCasesUseCase.execute(resolvedTenantId, limit, offset);
   }
 
   @Query(() => Case)
   @RequirePermission('case:read')
-  case(
+  async case(
     @Args('id') id: string, 
     @CurrentUser() user: User,
     @Args('tenantId', { nullable: true }) tenantId?: string,
   ) {
     const resolvedTenantId = user.tenant_id ?? tenantId;
-    return this.casesService.getCase(id, resolvedTenantId);
+    const c = await this.getCaseUseCase.execute(id, resolvedTenantId);
+    if (!c) throw new BadRequestException('Case not found');
+    return c;
   }
 
   @Mutation(() => Case)
@@ -66,7 +74,7 @@ export class CasesResolver {
     const resolvedTenantId = user.tenant_id ?? tenantId;
     if (!resolvedTenantId) throw new BadRequestException('super_admin must provide a tenantId context to create cases');
     try {
-      return await this.casesService.createCase(input, resolvedTenantId, user.id);
+      return await this.createCaseUseCase.execute(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to create case');
     }
@@ -82,8 +90,7 @@ export class CasesResolver {
   ) {
     const resolvedTenantId = user.tenant_id ?? tenantId;
     try {
-      // NOTE: updateCaseStatus might need the tenant context to correctly find and update the case
-      return await this.casesService.updateCaseStatus(input, resolvedTenantId, user.id);
+      return await this.updateCaseStatusUseCase.execute(input, resolvedTenantId, user.id);
     } catch (e: any) {
       throw new BadRequestException(e.message ?? 'Failed to update case status');
     }
