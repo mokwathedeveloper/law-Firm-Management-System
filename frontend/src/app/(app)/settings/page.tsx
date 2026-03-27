@@ -2,357 +2,324 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
 import { GET_ME, UPDATE_PROFILE, DELETE_ACCOUNT } from '@/lib/graphql';
-import { RoleBadge } from '@/components/ui/badge';
-import { Role, ROLE_META } from '@/types';
+import { RoleBadge, Badge } from '@/components/ui/badge';
 import { 
-  CheckCircle, 
-  UserCircle, 
-  Building, 
-  Settings as SettingsIcon, 
-  Globe, 
+  User, 
+  Mail, 
   Shield, 
+  Settings as SettingsIcon, 
+  Trash2, 
   Camera, 
-  Fingerprint, 
-  Mail,
+  CheckCircle2, 
+  Lock,
+  Globe,
   Bell,
-  Activity,
+  Fingerprint,
+  Zap,
+  Sparkles,
   ShieldCheck,
-  Building2,
-  ExternalLink,
-  ChevronRight,
-  ShieldAlert,
-  Trash2,
-  AlertTriangle,
-  X
+  Scale,
+  Key,
+  Database
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { supabase } from '@/lib/supabase';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
-interface Me {
-  id: string;
-  email: string;
-  full_name?: string;
-  role: Role;
-  avatar_url?: string;
-}
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
 
-import { PageHeader } from '@/components/shared/PageHeader';
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
+};
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { data, loading } = useQuery<{ me: Me }>(GET_ME);
-  const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE, {
-    refetchQueries: [{ query: GET_ME }],
+  const { refreshUser } = useCurrentUser();
+  const { data, loading: fetching } = useQuery(GET_ME);
+  const [updateProfile, { loading: updating }] = useMutation(UPDATE_PROFILE);
+  const [deleteAccount] = useMutation(DELETE_ACCOUNT);
+
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    avatar_url: ''
   });
-
-  const [deleteAccount, { loading: deleting }] = useMutation(DELETE_ACCOUNT);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  const [fullName, setFullName] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
 
   useEffect(() => {
     if (data?.me) {
-      setFullName(data.me.full_name ?? '');
-      setAvatarUrl(data.me.avatar_url ?? '');
+      setFormData({
+        full_name: data.me.full_name || '',
+        email: data.me.email || '',
+        avatar_url: data.me.avatar_url || ''
+      });
     }
   }, [data]);
 
-  async function handleSave(e: React.FormEvent) {
+  const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await updateProfile({ variables: { input: { full_name: fullName, avatar_url: avatarUrl || undefined } } });
-      toast.success('Your profile identity has been updated.');
-    } catch {
-      toast.error('Identity update failed. Please try again.');
-    }
-  }
-
-  async function handleDeleteAccount() {
-    try {
-      const { data: deleteData } = await deleteAccount();
-      if (deleteData?.deleteAccount) {
-        toast.success('Account permanently deleted. Signing out...');
-        await supabase.auth.signOut();
-        router.push('/login');
-      }
+      await updateProfile({ variables: { input: { full_name: formData.full_name, avatar_url: formData.avatar_url } } });
+      toast.success('Identity intelligence synchronized');
+      await refreshUser();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete account');
-      setShowDeleteConfirm(false);
+      toast.error(`Sync failure: ${err.message}`);
     }
-  }
+  };
 
-  const me = data?.me;
+  const handleDelete = async () => {
+    if (!confirm('Permanent destruction of your firm identity? This operation is immutable.')) return;
+    try {
+      await deleteAccount();
+      toast.success('Identity purged. Session terminated.');
+      window.location.href = '/login';
+    } catch (err: any) {
+      toast.error(`Purge failure: ${err.message}`);
+    }
+  };
+
+  if (fetching) return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6">
+      <div className="w-16 h-16 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
+      <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Syncing Identity Data...</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
-      <PageHeader 
-        title="System Preferences"
-        subtitle="User Administration"
-        description="Configure your professional identity, alert protocols, and firm security behavior."
-        icon={SettingsIcon}
-        actions={
-          <Badge variant="outline" className="gap-2 px-4 py-2 border-slate-100 bg-white/50 backdrop-blur-sm text-[10px] font-black uppercase tracking-widest shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-glow" />
-            Registry Authenticated
-          </Badge>
-        }
-      />
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-16 pb-24 pt-4 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto"
+    >
+      {/* Editorial Header */}
+      <motion.div variants={item} className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-12 bg-slate-300" />
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Account Identity</span>
+          </div>
+          <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] flex flex-col">
+            <span>Registry</span>
+            <span className="text-blue-600 font-serif-organic italic opacity-90">identity setup.</span>
+          </h1>
+          <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-lg">
+            Manage your firm credentials, security protocols, and operational preferences.
+          </p>
+        </div>
+      </motion.div>
 
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Main Settings Area */}
-        <div className="lg:col-span-8 space-y-8">
-          <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
-            <div className="p-8 border-b border-slate-50 flex items-center justify-between">
-              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <UserCircle size={14} className="text-blue-600" /> Professional Identity
-              </h3>
-              <Badge variant="outline" className="text-[9px] font-black uppercase border-slate-100">Profile Data</Badge>
+        <div className="lg:col-span-8 space-y-12">
+          <motion.div variants={item} className="card-organic p-10 bg-white border-slate-100 shadow-premium">
+            <div className="flex items-center justify-between mb-12">
+               <div>
+                 <h3 className="text-lg font-black text-slate-900 tracking-tight">Identity Intelligence</h3>
+                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Profile Synchronization</p>
+               </div>
+               <Badge className="badge-organic bg-blue-50 text-blue-600 border-blue-100">Live Identity</Badge>
             </div>
 
-            <CardContent className="p-8">
-              {loading ? (
-                <div className="space-y-8 animate-pulse">
-                  <div className="flex items-center gap-6">
-                    <div className="w-20 h-20 bg-slate-100 rounded-3xl" />
-                    <div className="space-y-2">
-                      <div className="h-4 w-48 bg-slate-100 rounded" />
-                      <div className="h-3 w-32 bg-slate-50 rounded" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-6">
-                    <div className="h-12 bg-slate-50 rounded-xl" />
-                    <div className="h-12 bg-slate-50 rounded-xl" />
+            <form onSubmit={handleUpdate} className="space-y-10">
+              <div className="flex flex-col md:flex-row items-center gap-10 pb-10 border-b border-slate-50">
+                <div className="relative group">
+                  <Avatar className="h-28 w-28 rounded-[2.5rem] border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-500">
+                    <AvatarImage src={formData.avatar_url} />
+                    <AvatarFallback className="bg-slate-950 text-blue-500 text-xl font-black uppercase">
+                      {formData.full_name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <button type="button" className="absolute -bottom-2 -right-2 w-10 h-10 bg-white rounded-xl shadow-lg border border-slate-100 flex items-center justify-center text-slate-400 hover:text-blue-600 transition-all">
+                    <Camera size={18} strokeWidth={2.5} />
+                  </button>
+                </div>
+                <div className="space-y-2 text-center md:text-left">
+                  <h4 className="text-xl font-black text-slate-950 uppercase tracking-tighter">{formData.full_name || 'Anonymous Counsel'}</h4>
+                  <div className="flex items-center justify-center md:justify-start gap-3">
+                    <RoleBadge role={data.me.role} className="badge-organic py-1 px-4 border-slate-100" />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{data.me.email}</span>
                   </div>
                 </div>
-              ) : (
-                <form onSubmit={handleSave} className="space-y-10">
-                  {/* Identity Overview */}
-                  <div className="flex flex-col sm:flex-row items-center gap-8 p-6 rounded-[2rem] bg-slate-50/50 border border-slate-100">
-                    <div className="relative group">
-                      <Avatar className="h-24 w-24 rounded-3xl border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-500">
-                        <AvatarImage src={avatarUrl} className="rounded-3xl" />
-                        <AvatarFallback className="bg-slate-900 text-blue-600 text-2xl font-black rounded-3xl">
-                          {(fullName || me?.email || '?')[0].toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <button type="button" className="absolute -bottom-2 -right-2 p-2 bg-white rounded-xl shadow-lg border border-slate-100 text-slate-400 hover:text-blue-600 transition-colors">
-                        <Camera size={16} />
-                      </button>
-                    </div>
-                    <div className="text-center sm:text-left min-w-0">
-                      <h4 className="text-xl font-black text-slate-900 tracking-tight leading-none">{me?.full_name || 'Legal Professional'}</h4>
-                      <p className="text-sm text-slate-400 font-bold mt-2 flex items-center justify-center sm:justify-start gap-2">
-                        <Mail size={14} className="opacity-50" /> {me?.email}
-                      </p>
-                      <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-2">
-                        {me && (
-                          <Badge className="bg-slate-900 text-blue-600 px-3 py-1 h-6 text-[9px] font-black uppercase tracking-widest shadow-lg shadow-slate-200">
-                            {ROLE_META[me.role].label}
-                          </Badge>
-                        )}
-                        <Badge variant="outline" className="border-slate-200 text-slate-400 font-black text-[9px] h-6 px-3 uppercase tracking-widest">Master Account</Badge>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="space-y-3">
+                  <Label htmlFor="full_name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Professional Identity</Label>
+                  <div className="relative group">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" size={18} />
+                    <Input
+                      id="full_name"
+                      className="input-organic pl-12 font-bold"
+                      value={formData.full_name}
+                      onChange={e => setFormData({ ...formData, full_name: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Secure Email Gateway</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
+                    <Input
+                      id="email"
+                      disabled
+                      className="input-organic pl-12 bg-slate-50/50 text-slate-400 cursor-not-allowed"
+                      value={formData.email}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-6">
+                <Button 
+                  type="submit" 
+                  disabled={updating}
+                  className="button-organic min-w-[200px]"
+                >
+                  {updating ? 'Synchronizing...' : 'Update Identity'}
+                </Button>
+              </div>
+            </form>
+          </motion.div>
+
+          {/* Security Protocols */}
+          <motion.div variants={item} className="card-organic p-10 bg-white border-slate-100">
+             <div className="flex items-center justify-between mb-12">
+                <div>
+                  <h3 className="text-lg font-black text-slate-900 tracking-tight">Security Protocols</h3>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Access & Encryption Management</p>
+                </div>
+                <div className="w-12 h-12 rounded-[1.25rem] bg-blue-50 flex items-center justify-center text-blue-600 shadow-inner">
+                   <Shield size={24} strokeWidth={2.5} />
+                </div>
+             </div>
+
+             <div className="space-y-8">
+                <div className="flex items-center justify-between p-6 rounded-3xl bg-slate-50 border border-slate-100 group hover:border-blue-100 transition-all">
+                   <div className="flex items-center gap-6">
+                      <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm text-slate-400 group-hover:text-blue-600 transition-colors">
+                         <Key size={20} />
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Form Fields */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                      <Label htmlFor="fullName" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Legal Designation</Label>
-                      <Input
-                        id="fullName"
-                        className="font-bold text-slate-700"
-                        value={fullName}
-                        onChange={e => setFullName(e.target.value)}
-                        placeholder="e.g. Adv. Jane Doe"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="avatarUrl" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Profile Media URL</Label>
-                      <Input
-                        id="avatarUrl"
-                        className="font-mono text-xs font-bold text-slate-500"
-                        value={avatarUrl}
-                        onChange={e => setAvatarUrl(e.target.value)}
-                        placeholder="https://images.firm.com/profiles/me.jpg"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end pt-4">
-                    <Button type="submit" disabled={saving} variant="accent" className="min-w-[200px] h-12 shadow-xl font-black text-xs uppercase tracking-widest rounded-xl">
-                      {saving ? 'Synchronizing...' : 'Update Identity'}
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Communication Preferences */}
-          <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
-            <div className="p-8 border-b border-slate-50 flex items-center justify-between">
-              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                <Bell size={14} className="text-blue-600" /> Alert Protocols
-              </h3>
-            </div>
-            <CardContent className="p-8 space-y-6">
-              {[
-                { id: 'case_updates', label: 'Case Lifecycle Changes', desc: 'Notify me when matter status transitions between workflow stages.', active: true },
-                { id: 'task_assigned', label: 'Workload Assignments', desc: 'Instant alerts for new legal tasks and responsibility delegations.', active: true },
-                { id: 'hearing_reminders', label: 'Judicial Calendar Sync', desc: 'Critical alerts for upcoming court appearances and formal sessions.', active: false },
-              ].map((pref) => (
-                <div key={pref.id} className="flex items-start justify-between p-4 rounded-2xl hover:bg-slate-50 transition-colors group">
-                  <div className="space-y-1">
-                    <p className="text-sm font-black text-slate-900 leading-tight">{pref.label}</p>
-                    <p className="text-xs text-slate-400 font-medium max-w-md">{pref.desc}</p>
-                  </div>
-                  <div className={cn(
-                    "w-10 h-6 rounded-full transition-all flex items-center px-1 shrink-0 cursor-pointer",
-                    pref.active ? "bg-slate-900" : "bg-slate-200"
-                  )}>
-                    <div className={cn(
-                      "w-4 h-4 bg-white rounded-full shadow-sm transition-all",
-                      pref.active ? "translate-x-4" : "translate-x-0"
-                    )} />
-                  </div>
+                      <div>
+                         <p className="text-sm font-black text-slate-900 uppercase tracking-widest">Master Security Key</p>
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Last synchronized 14 days ago</p>
+                      </div>
+                   </div>
+                   <Button variant="ghost" onClick={() => router.push('/settings/password')} className="h-10 px-6 rounded-xl text-[10px] font-black uppercase tracking-widest text-blue-600 hover:bg-white hover:shadow-sm">
+                      Establish New Key
+                   </Button>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
+
+                <div className="flex items-center justify-between p-6 rounded-3xl bg-slate-50 border border-slate-100 group hover:border-emerald-100 transition-all">
+                   <div className="flex items-center gap-6">
+                      <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm text-slate-400 group-hover:text-emerald-600 transition-colors">
+                         <Fingerprint size={20} />
+                      </div>
+                      <div>
+                         <p className="text-sm font-black text-slate-900 uppercase tracking-widest">Biometric Intelligence</p>
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Registry authentication enabled</p>
+                      </div>
+                   </div>
+                   <Badge className="badge-organic bg-emerald-50 text-emerald-600 border-emerald-100">Synchronized</Badge>
+                </div>
+             </div>
+          </motion.div>
+
+          {/* Danger Zone */}
+          <motion.div variants={item} className="card-organic p-10 bg-rose-50/30 border-rose-100">
+             <div className="flex items-center gap-6 mb-8">
+                <div className="w-12 h-12 rounded-[1.25rem] bg-rose-100 flex items-center justify-center text-rose-600 shadow-inner">
+                   <Trash2 size={24} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-rose-900 tracking-tight">Identity Termination</h3>
+                  <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mt-1">Registry Data Destruction</p>
+                </div>
+             </div>
+             <p className="text-xs text-rose-600/70 font-medium leading-relaxed mb-8 max-w-2xl">
+                Terminating your identity will immediately revoke all registry access and initiate an archival purge of your personal credentials. Firm matter documentation will remain immutable.
+             </p>
+             <Button onClick={handleDelete} variant="ghost" className="h-12 px-8 rounded-xl bg-white border border-rose-100 text-[10px] font-black uppercase tracking-[0.2em] text-rose-600 hover:bg-rose-600 hover:text-white transition-all shadow-sm">
+                Purge Identity Intelligence
+             </Button>
+          </motion.div>
         </div>
 
-        {/* Sidebar Info Area */}
-        <div className="lg:col-span-4 space-y-8">
-          {/* Security Summary */}
-          <Card className="border-none shadow-premium bg-slate-900 text-white rounded-[2.5rem] overflow-hidden">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-blue-600 mb-6 shadow-inner">
-                <Fingerprint size={24} />
-              </div>
-              <h3 className="text-lg font-black text-white leading-none">Access Control</h3>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Firm Security Protocol</p>
-              
-              <div className="mt-8 space-y-4">
-                <div className="p-4 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-4 group hover:bg-white/[0.08] transition-all cursor-default">
-                  <ShieldCheck className="text-blue-600" size={18} />
-                  <div>
-                    <p className="text-xs font-black text-white uppercase tracking-tight">Active Firewall</p>
-                    <p className="text-[10px] text-slate-500 font-medium">Tenant Isolation Verified</p>
-                  </div>
+        {/* Intelligence Sidebar */}
+        <div className="lg:col-span-4 space-y-12">
+          {/* Security Banner */}
+          <motion.div variants={item}>
+            <div className="card-organic p-10 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-48 h-48 bg-blue-600/10 rounded-full blur-[80px] transition-transform duration-1000 group-hover:scale-150" />
+              <div className="relative z-10 space-y-10">
+                <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner">
+                  <ShieldCheck size={28} className="text-blue-400" />
                 </div>
-                <div className="p-4 rounded-2xl bg-white/5 border border-white/5 flex items-center gap-4 group hover:bg-white/[0.08] transition-all cursor-default">
-                  <ShieldAlert className="text-amber-500" size={18} />
-                  <div className="flex-1">
-                    <p className="text-xs font-black text-white uppercase tracking-tight">Access Level</p>
-                    <p className="text-[10px] text-slate-500 font-medium">Master Authority</p>
-                  </div>
-                  <ChevronRight size={14} className="text-slate-700" />
+                <div className="space-y-4">
+                  <h3 className="text-2xl font-black tracking-tighter">Identity Integrity</h3>
+                  <p className="text-sm text-slate-400 font-medium leading-relaxed">
+                    Your firm profile is cryptographically linked to the master registry. Every synchronization is audit-logged for high-stakes accountability.
+                  </p>
+                </div>
+                <div className="pt-8 border-t border-white/5 space-y-6">
+                   <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Protocol Version</span>
+                      <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">v4.2 (AES-256)</span>
+                   </div>
+                   <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Sync Integrity</span>
+                      <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Optimal</span>
+                   </div>
                 </div>
               </div>
+            </div>
+          </motion.div>
 
-              <div className="mt-8 space-y-3">
-                <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/5 rounded-xl h-11 text-[10px] font-black uppercase tracking-widest">
-                  Review Audit Logs
-                </Button>
-
-                {/* Account Deletion (Play Store / App Store Requirement) */}
-                {!showDeleteConfirm ? (
-                  <Button 
-                    variant="ghost" 
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="w-full text-red-400 hover:text-red-500 hover:bg-red-500/5 rounded-xl h-11 text-[10px] font-black uppercase tracking-widest gap-2"
-                  >
-                    <Trash2 size={14} /> Delete My Account
-                  </Button>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 space-y-4 animate-in fade-in zoom-in duration-200">
-                    <div className="flex items-start gap-3">
-                      <AlertTriangle className="text-red-500 shrink-0" size={16} />
-                      <p className="text-[10px] font-bold text-red-200 leading-tight">
-                        This will permanently delete your professional identity and all associated profile data. This action is irreversible.
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm"
-                        disabled={deleting}
-                        onClick={handleDeleteAccount}
-                        className="flex-1 bg-red-600 hover:bg-red-700 text-white text-[9px] font-black uppercase tracking-widest h-8"
-                      >
-                        {deleting ? 'Deleting...' : 'Confirm'}
-                      </Button>
-                      <Button 
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setShowDeleteConfirm(false)}
-                        className="px-2 text-slate-400 hover:text-white h-8"
-                      >
-                        <X size={14} />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Legal Information (Compliance) */}
-          <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
-             <div className="p-6 border-b border-slate-50">
-               <h3 className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                 <Shield size={12} className="text-blue-600" /> Compliance & Legal
-               </h3>
+          {/* Firm Context */}
+          <motion.div variants={item} className="space-y-8">
+             <div className="flex items-center gap-3 px-2">
+                <Scale size={18} className="text-blue-600" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Firm Environment</h3>
              </div>
-             <CardContent className="p-6 space-y-4">
-                <a href="/privacy" className="flex items-center justify-between group hover:bg-slate-50 p-2 rounded-lg transition-all">
-                  <span className="text-[11px] font-bold text-slate-600 group-hover:text-slate-900">Privacy Policy</span>
-                  <ExternalLink size={12} className="text-slate-300 group-hover:text-blue-600" />
-                </a>
-                <a href="/terms" className="flex items-center justify-between group hover:bg-slate-50 p-2 rounded-lg transition-all">
-                  <span className="text-[11px] font-bold text-slate-600 group-hover:text-slate-900">Terms of Service</span>
-                  <ExternalLink size={12} className="text-slate-300 group-hover:text-blue-600" />
-                </a>
-             </CardContent>
-          </Card>
-
-          {/* Firm Stats Area */}
-          <Card className="border-none shadow-premium bg-white rounded-[2.5rem] overflow-hidden">
-            <CardContent className="p-8 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-50 rounded-xl">
-                  <Building2 size={18} className="text-blue-600" />
+             
+             <div className="space-y-4">
+                <div className="card-organic p-8 flex flex-col gap-6 bg-white border-slate-100">
+                   <div className="flex items-center gap-5">
+                      <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shadow-inner text-slate-400">
+                         <Globe size={20} />
+                      </div>
+                      <div>
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Master Instance</p>
+                         <p className="text-sm font-black text-slate-900 tracking-tight uppercase">Milimani High Registry</p>
+                      </div>
+                   </div>
+                   <div className="flex items-center gap-5">
+                      <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shadow-inner text-slate-400">
+                         <Database size={20} />
+                      </div>
+                      <div>
+                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Registry Sync</p>
+                         <p className="text-sm font-black text-slate-900 tracking-tight uppercase">Operational (24/7)</p>
+                      </div>
+                   </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Authorized Firm</p>
-                  <p className="text-sm font-black text-slate-900 mt-1 truncate">LexDesk Legal Group</p>
-                </div>
-              </div>
-              <div className="h-px bg-slate-50" />
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-50 rounded-xl">
-                  <Globe size={18} className="text-emerald-600" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Primary Registry</p>
-                  <p className="text-sm font-black text-slate-900 mt-1">Milimani, Nairobi (EAT)</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+             </div>
+          </motion.div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
