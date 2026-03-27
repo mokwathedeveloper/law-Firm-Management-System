@@ -2,70 +2,77 @@
 import { useQuery, useMutation } from '@apollo/client';
 import { GET_TEAM_MEMBERS, UPDATE_USER_ROLE, CREATE_USER } from '@/lib/graphql';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { ALL_ROLES, ROLE_META, Role } from '@/types';
-import { Users, Mail, Calendar, UserPlus, Shield, ExternalLink, MoreVertical, Loader2, User as UserIcon, Lock, CheckCircle2, Sparkles } from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import { useState } from 'react';
+import { ALL_ROLES, ROLE_META } from '@/types';
+import { 
+  UsersRound, 
+  Plus, 
+  ShieldCheck, 
+  Mail, 
+  MoreHorizontal,
+  TrendingUp,
+  Activity,
+  UserPlus,
+  Sparkles,
+  Search,
+  Shield,
+  Briefcase,
+  Zap,
+  CheckCircle2,
+  Lock
+} from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { toast } from 'sonner';
+import { DataTable } from '@/components/ui/DataTable';
+import { RoleBadge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-interface Member {
-  id: string;
-  email: string;
-  full_name?: string;
-  role: Role;
-  avatar_url?: string;
-  created_at: string;
-}
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
 
-function getInitials(name?: string, email?: string) {
-  if (name) return name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-  return (email ?? '?')[0].toUpperCase();
-}
-
-import { PageHeader } from '@/components/shared/PageHeader';
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
+};
 
 export default function TeamPage() {
-  const { user, can } = useCurrentUser();
-  const { data, loading } = useQuery<{ teamMembers: Member[] }>(GET_TEAM_MEMBERS);
+  const { user: currentUser } = useCurrentUser();
+  const { data, loading } = useQuery(GET_TEAM_MEMBERS);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    full_name: '',
-    email: '',
-    password: '',
-    role: 'lawyer' as Role,
-    password_reset_required: true,
-  });
+  const [formData, setFormData] = useState({ email: '', full_name: '', role: 'lawyer', password: '' });
 
   const [createUser, { loading: creating }] = useMutation(CREATE_USER, {
     refetchQueries: [{ query: GET_TEAM_MEMBERS }],
     onCompleted: () => {
-      toast.success('Member Onboarded', {
-        description: 'New firm personnel has been successfully added to the registry.',
-        icon: <CheckCircle2 className="text-emerald-500" size={18} />,
-        className: "rounded-3xl border-slate-100 bg-white shadow-premium p-6 font-medium"
-      });
+      toast.success('Personnel indexed successfully');
       setIsModalOpen(false);
-      setFormData({ full_name: '', email: '', password: '', role: 'lawyer', password_reset_required: true });
+      setFormData({ email: '', full_name: '', role: 'lawyer', password: '' });
     },
-    onError: (err) => toast.error(`Registry Error: ${err.message}`),
+    onError: (err) => toast.error(`Registration failed: ${err.message}`),
   });
 
   const [updateRole] = useMutation(UPDATE_USER_ROLE, {
     refetchQueries: [{ query: GET_TEAM_MEMBERS }],
-    onCompleted: () => toast.success('Security Clearance Updated'),
-    onError: () => toast.error('Access modification failed'),
+    onCompleted: () => toast.success('Personnel credentials updated'),
   });
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -73,234 +80,232 @@ export default function TeamPage() {
     await createUser({ variables: { input: formData } });
   };
 
-  const canManage = can('team:manage');
   const members = data?.teamMembers ?? [];
 
-  return (
-    <div className="space-y-16 max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
-      <PageHeader 
-        title="Personnel Registry"
-        subtitle="Firm Administration"
-        description="Manage security clearance, assignment roles, and system access for all firm personnel."
-        icon={Users}
-        actions={
-          canManage && (
-            <Button 
-              onClick={() => setIsModalOpen(true)}
-              className="rounded-[1.5rem] bg-slate-950 h-14 px-8 shadow-2xl shadow-slate-200 hover:shadow-premium-hover hover:-translate-y-1 active:translate-y-0 transition-all font-black uppercase tracking-widest text-[10px] gap-3"
-            >
-              <UserPlus size={18} strokeWidth={3} />
-              Onboard Personnel
-            </Button>
-          )
-        }
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-
-        {loading ? (
-          Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-64 rounded-3xl bg-slate-100/50 animate-pulse border border-slate-100" />
-          ))
-        ) : (
-          members.map(member => (
-            <div key={member.id} className="group relative bg-white rounded-[2rem] border border-slate-200/60 shadow-sm hover:shadow-premium transition-all duration-300 overflow-hidden flex flex-col">
-              <div className="p-6 pb-4">
-                <div className="flex items-start justify-between mb-6">
-                  <div className="flex items-center gap-4">
-                    {member.avatar_url ? (
-                      <img src={member.avatar_url} alt="" className="w-14 h-14 rounded-2xl object-cover ring-4 ring-slate-50 shadow-sm" />
-                    ) : (
-                      <div className="w-14 h-14 rounded-2xl bg-slate-900 text-blue-600 flex items-center justify-center text-lg font-black shadow-lg">
-                        {getInitials(member.full_name, member.email)}
-                      </div>
-                    )}
-                    <div className="min-w-0 pt-1">
-                      <p className="text-base font-black text-slate-900 truncate leading-tight">
-                        {member.full_name || member.email.split('@')[0]}
-                      </p>
-                      <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-1 truncate font-medium">
-                        <Mail size={12} className="text-blue-600/60" />
-                        {member.email}
-                      </p>
-                    </div>
-                  </div>
-                  <button className="p-2 text-slate-300 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all">
-                    <MoreVertical size={18} />
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em]">Assignment Role</span>
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1.5 font-bold">
-                      <Calendar size={12} className="text-blue-600/40" /> Joined {format(new Date(member.created_at), 'MMM yyyy')}
-                    </span>
-                  </div>
-                  
-                  {canManage && member.id !== user?.id ? (
-                    <Select
-                      value={member.role}
-                      onValueChange={val =>
-                        updateRole({ variables: { input: { user_id: member.id, role: val } } })
-                      }
-                    >
-                      <SelectTrigger className="h-11 bg-slate-50/50 border-slate-100 hover:bg-white hover:border-slate-200 transition-all font-bold text-xs rounded-xl">
-                        <div className="flex items-center gap-2">
-                          <Shield size={14} className="text-blue-600" />
-                          <SelectValue />
-                        </div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(ALL_ROLES as readonly string[]).map(r => (
-                          <SelectItem key={r} value={r} className="text-xs font-bold">{ROLE_META[r as Role].label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className={cn(
-                      'px-4 py-3 rounded-xl flex items-center gap-2.5 border border-transparent shadow-sm',
-                      ROLE_META[member.role].color.includes('bg-slate-900') ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900 border-slate-100'
-                    )}>
-                      <Shield size={14} className="text-blue-600" />
-                      <span className="text-xs font-black uppercase tracking-widest">{ROLE_META[member.role].label}</span>
-                      {member.id === user?.id && <span className="ml-auto text-[8px] font-black uppercase tracking-widest bg-accent/20 text-blue-600 px-1.5 py-0.5 rounded-md">YOU</span>}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-auto px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between group-hover:bg-slate-50 transition-colors">
-                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider italic truncate max-w-[200px]">
-                  {ROLE_META[member.role].description}
-                </span>
-                <button className="text-blue-600 hover:text-slate-900 transition-colors">
-                  <ExternalLink size={16} />
-                </button>
-              </div>
+  const columns = useMemo(() => [
+    {
+      key: 'full_name',
+      header: 'Firm Personnel',
+      sortable: true,
+      render: (m: any) => (
+        <div className="flex items-center gap-6 py-2">
+          <Avatar className="h-16 w-16 rounded-[1.5rem] border-4 border-white shadow-premium shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+            <AvatarImage src={m.avatar_url} />
+            <AvatarFallback className="bg-slate-900 text-blue-500 text-[12px] font-black uppercase">
+              {m.full_name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="text-xl font-black text-slate-950 leading-none truncate group-hover:text-blue-600 transition-colors tracking-tighter uppercase">{m.full_name || 'Counsel'}</p>
+            <div className="flex items-center gap-3 mt-2.5">
+               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                  <Mail size={12} className="text-slate-300" /> {m.email}
+               </span>
             </div>
-          ))
-        )}
-
-        {!loading && members.length === 0 && (
-          <div className="col-span-full py-24 text-center bg-slate-50/50 rounded-[3rem] border-2 border-dashed border-slate-200">
-            <div className="w-20 h-20 bg-white rounded-3xl shadow-premium flex items-center justify-center mx-auto mb-6">
-              <Users size={40} className="text-slate-200" />
-            </div>
-            <h3 className="text-xl font-black text-slate-900">Directory is Empty</h3>
-            <p className="text-sm text-slate-500 mt-2 max-w-xs mx-auto font-medium">Start building your legal firm by adding partners, lawyers, and staff members.</p>
-            {canManage && <Button onClick={() => setIsModalOpen(true)} variant="accent" className="mt-8 px-8 shadow-xl">Register First Member</Button>}
           </div>
-        )}
-      </div>
+        </div>
+      )
+    },
+    {
+      key: 'role',
+      header: 'Authorization Level',
+      sortable: true,
+      render: (m: any) => (
+        <div className="flex items-center gap-4">
+           <RoleBadge role={m.role} className="badge-organic py-1 px-4 border-slate-100" />
+           {m.role === 'super_admin' && <ShieldCheck size={16} className="text-blue-600" strokeWidth={3} />}
+        </div>
+      )
+    },
+    {
+      key: 'actions',
+      header: '',
+      render: (m: any) => (
+        <div className="flex justify-end gap-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl border-slate-100 shadow-sm hover:text-slate-900 transition-all">
+                <MoreHorizontal size={22} strokeWidth={2.5} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 rounded-2xl shadow-premium border-slate-100 p-2 animate-in fade-in zoom-in-95 duration-200">
+              <DropdownMenuLabel className="px-4 py-3 text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Access Control</DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-slate-50" />
+              {ALL_ROLES.filter(r => r !== 'super_admin').map((role) => (
+                <DropdownMenuItem 
+                  key={role}
+                  onClick={() => updateRole({ variables: { userId: m.id, role } })}
+                  className="rounded-xl py-3 px-4 cursor-pointer font-black text-[10px] uppercase tracking-widest text-slate-600 focus:bg-slate-50"
+                >
+                  Promote to {role.replace('_', ' ')}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )
+    }
+  ], [updateRole]);
 
-      {/* Add Member Modal */}
+  const stats = [
+    { label: 'Authorized Personnel', value: members.length, icon: UsersRound, color: 'text-blue-600' },
+    { label: 'Active Strategists', value: members.filter((m: any) => m.role === 'lawyer' || m.role === 'admin').length, icon: Briefcase, color: 'text-emerald-600' },
+    { label: 'Registry Admins', value: members.filter((m: any) => m.role === 'admin' || m.role === 'super_admin').length, icon: Shield, color: 'text-amber-600' },
+  ];
+
+  return (
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-16 pb-24 pt-4 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto"
+    >
+      {/* Editorial Header */}
+      <motion.div variants={item} className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-12 bg-slate-300" />
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Firm Personnel</span>
+          </div>
+          <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] flex flex-col">
+            <span>Enterprise</span>
+            <span className="text-blue-600 font-serif-organic italic opacity-90">team directory.</span>
+          </h1>
+          <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-lg">
+            Manage authorization levels, synchronize personnel credentials, and oversee firm-wide litigation capacity.
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-4">
+           <Button 
+            onClick={() => setIsModalOpen(true)}
+            className="button-organic min-w-[220px]"
+          >
+            <UserPlus size={18} strokeWidth={3} className="mr-2 text-blue-400" />
+            Register Personnel
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* Metrics Grid */}
+      <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        {stats.map((s, i) => (
+          <div key={i} className="card-organic p-10 flex items-center gap-8 group hover:border-blue-100 transition-all duration-500">
+            <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-all duration-500 bg-slate-50">
+              <s.icon size={28} strokeWidth={2.5} className={s.color} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1.5">{s.label}</p>
+              <p className="text-3xl font-black text-slate-950 tracking-tight">{s.value}</p>
+            </div>
+          </div>
+        ))}
+      </motion.div>
+
+      {/* Team Table */}
+      <motion.div variants={item}>
+        <div className="card-organic p-1 overflow-hidden shadow-premium">
+          <DataTable 
+            columns={columns} 
+            data={members} 
+            searchKey="full_name"
+            searchPlaceholder="Filter personnel directory by name or credentials..."
+            emptyMessage="No personnel identified in the firm registry."
+          />
+        </div>
+      </motion.div>
+
+      {/* Registration Modal */}
       <Modal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        title="Personnel Onboarding"
-        description="Initialize a new internal account for legal staff or firm administrators."
+        title="Personnel Registration"
+        description="Initialize a new legal professional identity within the firm's secure registry."
         size="lg"
       >
         <form onSubmit={handleCreate} className="space-y-10 pt-6">
-          <div className="space-y-2">
-            <Label htmlFor="full_name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Legal Full Name</Label>
-            <Input
-              id="full_name"
-              required
-              icon={UserIcon}
-              placeholder="e.g. Adv. John Doe"
-              value={formData.full_name}
-              onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Professional Email</Label>
-              <Input
-                id="email"
-                type="email"
-                required
-                icon={Mail}
-                placeholder="name@firm.com"
-                value={formData.email}
-                onChange={e => setFormData({ ...formData, email: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="role" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">System Role</Label>
-              <Select 
-                value={formData.role} 
-                onValueChange={val => setFormData({ ...formData, role: val as Role })}
-              >
-                <SelectTrigger className="h-14 rounded-2xl border-slate-200 bg-white/50 backdrop-blur-sm">
-                  <div className="flex items-center gap-3">
-                    <Shield size={18} strokeWidth={2.5} className="text-slate-400" />
-                    <SelectValue />
-                  </div>
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl border-slate-100 shadow-premium p-2">
-                  {(ALL_ROLES as readonly string[]).filter(r => r !== 'super_admin').map(r => (
-                    <SelectItem key={r} value={r} className="rounded-xl py-3 font-semibold text-slate-700">
-                      {ROLE_META[r as Role].label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <Label htmlFor="password" title="Initial security key for the user" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
-              Initial Security Key
-            </Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              icon={Lock}
-              placeholder="Minimum 6 characters"
-              value={formData.password}
-              onChange={e => setFormData({ ...formData, password: e.target.value })}
-            />
-            
-            <div 
-              className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50/50 border border-slate-100 cursor-pointer group hover:bg-white hover:border-blue-600/20 transition-all duration-300"
-              onClick={() => setFormData({ ...formData, password_reset_required: !formData.password_reset_required })}
-            >
-              <div className={cn(
-                "w-10 h-6 rounded-full transition-all flex items-center px-1 shrink-0",
-                formData.password_reset_required ? "bg-slate-900" : "bg-slate-200"
-              )}>
-                <div className={cn(
-                  "w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300 transform",
-                  formData.password_reset_required ? "translate-x-4" : "translate-x-0"
-                )} />
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div className="space-y-3">
+                <Label htmlFor="full_name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Identity Name</Label>
+                <div className="relative group">
+                  <Plus className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" size={18} />
+                  <Input
+                    id="full_name"
+                    required
+                    className="input-organic pl-12"
+                    placeholder="e.g. Adv. Jane Smith"
+                    value={formData.full_name}
+                    onChange={e => setFormData({ ...formData, full_name: e.target.value })}
+                  />
+                </div>
               </div>
-              <div className="flex flex-col">
-                <p className="text-xs font-black text-slate-900 leading-tight">Force Security Key Rotation</p>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight mt-0.5">Mandate password change on first login</p>
+              <div className="space-y-3">
+                <Label htmlFor="role" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Authorization Level</Label>
+                <div className="relative">
+                  <Shield className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
+                  <select
+                    id="role"
+                    className="input-organic pl-12 appearance-none cursor-pointer"
+                    value={formData.role}
+                    onChange={e => setFormData({ ...formData, role: e.target.value })}
+                  >
+                    {ALL_ROLES.filter(r => r !== 'super_admin').map(role => (
+                      <option key={role} value={role}>{ROLE_META[role].label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div className="space-y-3">
+                <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Professional Email</Label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" size={18} />
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    className="input-organic pl-12"
+                    placeholder="counsel@firm.com"
+                    value={formData.email}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="space-y-3">
+                <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Temporal Security Key</Label>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" size={18} />
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    className="input-organic pl-12"
+                    placeholder="••••••••••••"
+                    value={formData.password}
+                    onChange={e => setFormData({ ...formData, password: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-6 pt-10 border-t border-slate-100 mt-12">
             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="font-black uppercase text-[10px] tracking-widest">
-              Cancel Operation
+              Cancel
             </Button>
             <Button 
               type="submit" 
-              loading={creating} 
-              icon={Sparkles}
-              className="min-w-[240px] uppercase tracking-widest text-[10px]"
+              disabled={creating} 
+              className="button-organic min-w-[240px]"
             >
-              Register Personnel
+              {creating ? 'Indexing Identity...' : 'Confirm Registration'}
             </Button>
           </div>
         </form>
       </Modal>
-
-    </div>
+    </motion.div>
   );
 }
