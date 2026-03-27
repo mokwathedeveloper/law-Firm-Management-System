@@ -12,15 +12,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="relative group w-full">
         {Icon && (
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors pointer-events-none">
-            <Icon size={16} strokeWidth={2.5} />
+          <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-slate-900 transition-all duration-500 pointer-events-none group-focus-within:scale-110">
+            <Icon size={20} strokeWidth={3} />
           </div>
         )}
         <input
           type={type}
           className={cn(
-            "flex h-11 w-full rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm px-4 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/5 focus-visible:border-blue-600/20 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-300 font-medium",
-            Icon && "pl-11",
+            "input-organic",
+            Icon && "pl-14",
             className
           )}
           ref={ref}
@@ -33,4 +33,3 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = "Input"
 
 export { Input }
-
