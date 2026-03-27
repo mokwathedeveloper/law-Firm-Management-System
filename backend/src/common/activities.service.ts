@@ -1,11 +1,23 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Logger } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { SUPABASE_CLIENT } from '../database/supabase.module';
+import { SUPABASE_CLIENT, SUPABASE_ADMIN } from '../database/supabase.module';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { ActivityLoggedEvent } from './events/activity.events';
 
 @Injectable()
 export class ActivitiesService {
-  constructor(@Inject(SUPABASE_CLIENT) private supabase: SupabaseClient) {}
+  private readonly logger = new Logger(ActivitiesService.name);
 
+  constructor(
+    @Inject(SUPABASE_ADMIN) private supabaseAdmin: SupabaseClient,
+    @Inject(SUPABASE_CLIENT) private supabase: SupabaseClient,
+    private eventEmitter: EventEmitter2,
+  ) {}
+
+  /**
+   * High-performance logging: emits an event and returns immediately.
+   * Does NOT wait for DB write.
+   */
   async log(
     tenantId: string,
     userId: string,
@@ -15,15 +27,35 @@ export class ActivitiesService {
     caseId?: string,
     metadata?: Record<string, unknown>,
   ) {
-    await this.supabase.from('activities').insert({
-      tenant_id: tenantId,
-      user_id: userId,
-      action,
-      entity_type: entityType,
-      entity_id: entityId,
-      case_id: caseId ?? null,
-      metadata: metadata ?? null,
-    });
+    this.eventEmitter.emit(
+      'activity.logged',
+      new ActivityLoggedEvent(tenantId, userId, action, entityType, entityId, caseId, metadata),
+    );
+  }
+
+  /**
+   * Async event listener to handle the actual DB insert using ADMIN privileges
+   * to ensure audit logs are written even if user permissions are tight.
+   */
+  @OnEvent('activity.logged')
+  async handleActivityLoggedEvent(event: ActivityLoggedEvent) {
+    try {
+      const { error } = await this.supabaseAdmin.from('activities').insert({
+        tenant_id: event.tenantId,
+        user_id: event.userId,
+        action: event.action,
+        entity_type: event.entityType,
+        entity_id: event.entityId,
+        case_id: event.caseId ?? null,
+        metadata: event.metadata ?? null,
+      });
+
+      if (error) {
+        this.logger.error(`Failed to persist activity log: ${error.message}`, error.stack);
+      }
+    } catch (err: any) {
+      this.logger.error(`Error in handleActivityLoggedEvent: ${err.message}`, err.stack);
+    }
   }
 
   async getForCase(caseId: string, tenantId: string | undefined) {
