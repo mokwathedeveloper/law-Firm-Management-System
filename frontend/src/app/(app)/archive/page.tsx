@@ -10,62 +10,83 @@ import {
   History,
   ShieldCheck,
   MoreHorizontal,
-  ExternalLink,
-  Ban
+  ChevronRight,
+  Zap,
+  Clock,
+  Briefcase
 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { format } from 'date-fns';
-import Link from 'next/link';
 import { useMemo } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
+import { StatusBadge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-import { PageHeader } from '@/components/shared/PageHeader';
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 100, damping: 20 } }
+};
 
 export default function ArchivePage() {
   const { data, loading } = useQuery(GET_ARCHIVED_CASES);
-  const archived = data?.archivedCases ?? [];
+  const cases = data?.archivedCases ?? [];
 
   const columns = useMemo(() => [
     { 
-      key: 'case', 
-      header: 'Historical Record', 
+      key: 'case_number', 
+      header: 'Legacy Index', 
       sortable: true,
-      render: (a: any) => (
-        <div className="flex items-center gap-5 py-2">
-          <div className="w-12 h-12 rounded-[1.25rem] bg-slate-50 flex items-center justify-center text-slate-300 border border-slate-100 shrink-0 group-hover:text-blue-600 group-hover:border-blue-100 transition-colors shadow-sm">
-            <Database size={20} strokeWidth={2.5} />
+      render: (c: any) => (
+        <div className="flex items-center gap-6 py-2">
+          <div className="w-14 h-14 rounded-[1.5rem] bg-slate-900 flex items-center justify-center text-slate-500 font-mono text-[10px] font-black border border-white/5 shadow-inner group-hover:scale-110 transition-transform duration-500">
+            {c.case_number.slice(-2)}
           </div>
-          <div className="min-w-0">
-            <p className="text-[15px] font-black text-slate-900 truncate tracking-tighter uppercase">{a.case?.title}</p>
-            <p className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-[0.2em] mt-1.5">{a.case?.case_number}</p>
+          <div className="flex flex-col">
+            <span className="font-mono text-[11px] font-black text-slate-400 tracking-[0.2em] uppercase">
+              {c.case_number}
+            </span>
+            <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest mt-1">Immutable Record</span>
           </div>
         </div>
-      ) 
+      )
     },
     { 
-      key: 'reason', 
-      header: 'Archival Rationale', 
-      render: (a: any) => (
-        <div className="max-w-[340px]">
-          <span className="text-[11px] text-slate-500 font-bold leading-relaxed italic line-clamp-2">
-            "{a.reason || 'Standard system archival procedure.'}"
-          </span>
+      key: 'title', 
+      header: 'Retired Matter', 
+      sortable: true,
+      render: (c: any) => (
+        <div className="max-w-[480px]">
+          <p className="text-xl font-black text-slate-900 leading-tight group-hover:text-blue-600 transition-colors truncate tracking-tighter uppercase">{c.title}</p>
+          <div className="flex items-center gap-4 mt-2">
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{c.court || 'High Court Registry'}</p>
+            <span className="w-1 h-1 rounded-full bg-slate-200" />
+            <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest italic">{c.client?.full_name || 'Individual'}</p>
+          </div>
         </div>
       ) 
     },
     { 
       key: 'archived_at', 
-      header: 'Registration Date', 
+      header: 'Archival Date', 
       sortable: true,
-      render: (a: any) => (
+      render: (c: any) => (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-             <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+             <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-glow" />
              <span className="text-xs font-black text-slate-900 uppercase tracking-tighter">
-                {format(new Date(a.archived_at), 'MMM d, yyyy')}
+                {format(new Date(c.archived_at || c.updated_at), 'MMM d, yyyy')}
              </span>
           </div>
           <span className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] ml-3.5">
@@ -77,80 +98,95 @@ export default function ArchivePage() {
     { 
       key: 'actions', 
       header: '', 
-      render: (a: any) => (
-        <div className="flex justify-end gap-3">
-          <Button asChild variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-slate-100 hover:text-blue-600 shadow-sm transition-all">
-            <Link href={`/cases/${a.case_id}`}>
-              <ArrowUpRight size={18} strokeWidth={2.5} />
-            </Link>
+      render: (c: any) => (
+        <div className="flex justify-end gap-4">
+          <Button variant="outline" className="h-11 px-6 rounded-xl border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 hover:bg-white transition-all">
+            Access Files
           </Button>
-          <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl border-slate-100 shadow-sm transition-all">
-            <MoreHorizontal size={18} strokeWidth={2.5} />
+          <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl border-slate-100 text-slate-400 hover:text-slate-900 shadow-sm transition-all">
+            <MoreHorizontal size={20} strokeWidth={2.5} />
           </Button>
         </div>
       ) 
     },
   ], []);
 
+  const stats = [
+    { label: 'Legacy Records', value: cases.length, icon: Database, color: 'text-amber-600' },
+    { label: 'Archival Integrity', value: 'Verified', icon: ShieldCheck, color: 'text-emerald-600' },
+    { label: 'Storage Status', value: 'Encrypted', icon: Archive, color: 'text-blue-600' },
+  ];
+
   return (
-    <div className="space-y-16 animate-fade-in max-w-[1600px] mx-auto pb-24 px-6 sm:px-10 lg:px-12">
-      <PageHeader 
-        title="Matter Archives"
-        subtitle="Legacy Registry"
-        description="Secure historical records of closed litigation, retired advisory mandates, and finalized arbitration matters."
-        icon={Archive}
-        actions={
-          <>
-            <div className="relative group hidden sm:block">
-              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
-              <input 
-                placeholder="Search legacy records..." 
-                className="h-14 pl-12 pr-4 w-64 bg-white/50 border border-slate-200 rounded-[1.25rem] text-sm font-bold placeholder:text-slate-300 focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600 transition-all shadow-sm"
-              />
-            </div>
-            <Button variant="outline" className="gap-2 h-14 rounded-[1.25rem] px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-white hover:shadow-premium transition-all">
-              <FileArchive size={16} /> Data Export
-            </Button>
-          </>
-        }
-      />
-
-
-      {/* Compliance Notice */}
-      <Card className="border-none bg-slate-900 text-white p-6 relative overflow-hidden rounded-[2rem] shadow-xl">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-3xl -mr-32 -mt-32" />
-        <div className="flex items-center gap-6 relative z-10">
-          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-blue-600 shrink-0 border border-white/5 shadow-inner">
-            <ShieldCheck size={28} />
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-16 pb-24 pt-4 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto"
+    >
+      {/* Editorial Header */}
+      <motion.div variants={item} className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-12 bg-slate-300" />
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Legacy Registry</span>
           </div>
-          <div className="space-y-1">
-            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">Archival Compliance Protocol</h3>
-            <p className="text-xs text-slate-400 font-medium leading-relaxed max-w-2xl">
-              All records in this registry are kept for statutory compliance and professional reference. 
-              Write-access is restricted on archived litigation to ensure data integrity and legal non-repudiation.
-            </p>
-          </div>
-          <div className="ml-auto hidden lg:block">
-            <Badge variant="outline" className="text-[9px] font-black border-white/10 text-slate-500 h-6 px-3">PROTECTED STORAGE</Badge>
-          </div>
+          <h1 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-[0.9] flex flex-col">
+            <span>Historical</span>
+            <span className="text-blue-600 font-serif-organic italic opacity-90">matter records.</span>
+          </h1>
+          <p className="text-slate-500 text-lg font-medium leading-relaxed max-w-lg">
+            A comprehensive, read-only index of retired litigation matters and historical firm documentation.
+          </p>
         </div>
-      </Card>
+        
+        <div className="flex items-center gap-4">
+           <Button className="button-organic min-w-[200px]">
+            <History size={18} strokeWidth={3} className="mr-2 text-blue-400" />
+            Registry Export
+          </Button>
+        </div>
+      </motion.div>
 
-      {loading ? (
-        <TableSkeleton rows={10} />
-      ) : (
-        <Card className="border-none shadow-premium bg-white overflow-hidden rounded-[2.5rem]">
-          <div className="p-1">
+      {/* Metrics Grid */}
+      <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        {stats.map((s, i) => (
+          <div key={i} className="card-organic p-10 flex items-center gap-8 group hover:border-blue-100 transition-all duration-500">
+            <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-all duration-500 bg-slate-50">
+              <s.icon size={28} strokeWidth={2.5} className={s.color} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1.5">{s.label}</p>
+              <p className="text-3xl font-black text-slate-950 tracking-tight">{s.value}</p>
+            </div>
+          </div>
+        ))}
+      </motion.div>
+
+      {/* Main Table */}
+      <motion.div variants={item}>
+        {loading ? (
+          <TableSkeleton rows={10} />
+        ) : cases.length === 0 ? (
+          <div className="py-40 text-center card-organic bg-slate-50/30 border-dashed border-slate-200">
+            <div className="w-24 h-24 bg-white rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-sm border border-slate-100">
+              <Database size={48} className="text-slate-200" />
+            </div>
+            <h3 className="text-2xl font-black text-slate-900 tracking-tight font-serif-organic italic">Legacy Registry Empty</h3>
+            <p className="text-slate-500 mt-3 font-medium">No matters have been indexed for archival in this firm workspace yet.</p>
+          </div>
+        ) : (
+          <div className="card-organic p-1 overflow-hidden shadow-premium">
             <DataTable
               columns={columns}
-              data={archived}
-              searchKey="case"
-              searchPlaceholder="Filter archives..."
+              data={cases}
+              searchKey="title"
+              searchPlaceholder="Deep search legacy archives by matter title or registry index..."
               emptyMessage="The legacy registry is currently clear. No cases have been indexed for archival."
             />
           </div>
-        </Card>
-      )}
-    </div>
+        )}
+      </motion.div>
+    </motion.div>
   );
 }
