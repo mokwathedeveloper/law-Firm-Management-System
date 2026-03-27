@@ -152,8 +152,12 @@ export default function SettingsPage() {
                 <div className="space-y-2 text-center md:text-left">
                   <h4 className="text-xl font-black text-slate-950 uppercase tracking-tighter">{formData.full_name || 'Anonymous Counsel'}</h4>
                   <div className="flex items-center justify-center md:justify-start gap-3">
-                    <RoleBadge role={data.me.role} className="badge-organic py-1 px-4 border-slate-100" />
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{data.me.email}</span>
+                    {data?.me && (
+                      <>
+                        <RoleBadge role={data.me.role} className="badge-organic py-1 px-4 border-slate-100" />
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{data.me.email}</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
