@@ -36,8 +36,7 @@ export function middleware(request: NextRequest): NextResponse {
   }
 
   // If we're on a private path and DON'T have a session, go to login
-  // But we'll allow /dashboard for a moment to let client-side JS handle it if cookies are delayed
-  if (!hasSession && !isPublic && pathname !== '/dashboard') {
+  if (!hasSession && !isPublic) {
     return safeRedirect('/login', request);
   }
 
