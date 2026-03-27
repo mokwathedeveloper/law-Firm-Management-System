@@ -48,8 +48,10 @@ const item = {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { refreshUser } = useCurrentUser();
-  const { data, loading: fetching } = useQuery(GET_ME);
+  const { user, loading: userLoading, refreshUser } = useCurrentUser();
+  const { data, loading: fetching } = useQuery(GET_ME, {
+    skip: userLoading || !user
+  });
   const [updateProfile, { loading: updating }] = useMutation(UPDATE_PROFILE);
   const [deleteAccount] = useMutation(DELETE_ACCOUNT);
 
