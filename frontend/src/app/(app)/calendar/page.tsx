@@ -38,6 +38,7 @@ import { PermissionGate } from '@/components/shared/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { motion } from 'framer-motion';
 
 const container = {
@@ -54,7 +55,10 @@ const item = {
 };
 
 export default function CalendarPage() {
-  const { data, loading } = useQuery(GET_UPCOMING_HEARINGS);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data, loading } = useQuery(GET_UPCOMING_HEARINGS, {
+    skip: userLoading || !user
+  });
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<Date | null>(new Date());
