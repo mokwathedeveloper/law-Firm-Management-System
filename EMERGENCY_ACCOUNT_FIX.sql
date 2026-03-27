@@ -1,44 +1,38 @@
 -- ============================================================
--- LEXDESK EMERGENCY ACCOUNT RECOVERY
+-- EMERGENCY ACCOUNT RECOVERY SCRIPT
+-- RUN THIS IN THE SUPABASE SQL EDITOR IF YOU GET "UNAUTHORIZED"
 -- ============================================================
--- 1. Ensure system tenant exists
-INSERT INTO public.tenants (id, name, slug, status)
-VALUES ('00000000-0000-0000-0000-000000000000', 'LexDesk Administration', 'lexdesk-admin', 'active')
-ON CONFLICT (id) DO NOTHING;
 
--- 2. Update the Trigger to allow UI-created users
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+-- This function will create or update your public profile to be a super_admin
+-- so you can bypass tenant checks and access the system.
+
+CREATE OR REPLACE FUNCTION public.ensure_super_admin(target_email TEXT)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
 DECLARE
-  v_tenant_id UUID;
-  v_role TEXT;
-  v_admin_tenant_id UUID := '00000000-0000-0000-0000-000000000000';
+  v_user_id UUID;
 BEGIN
-  v_tenant_id := (NEW.raw_user_meta_data->>'tenant_id')::UUID;
-  IF v_tenant_id IS NULL THEN
-    v_tenant_id := v_admin_tenant_id;
+  -- 1. Find the user in auth.users
+  SELECT id INTO v_user_id FROM auth.users WHERE email = target_email;
+  
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'User with email % not found in auth.users', target_email;
   END IF;
-  v_role := COALESCE(NEW.raw_user_meta_data->>'role', 'super_admin');
-  INSERT INTO public.users (id, tenant_id, email, full_name, role)
-  VALUES (NEW.id, v_tenant_id, NEW.email, COALESCE(NEW.raw_user_meta_data->>'full_name', 'System Admin'), v_role);
-  RETURN NEW;
+
+  -- 2. Upsert the profile in public.users
+  INSERT INTO public.users (id, email, role, full_name, tenant_id)
+  VALUES (
+    v_user_id,
+    target_email,
+    'super_admin',
+    'System Administrator',
+    NULL -- super_admins don't need a specific tenant
+  )
+  ON CONFLICT (id) DO UPDATE 
+  SET role = 'super_admin', tenant_id = NULL;
+
+  RAISE NOTICE 'User % is now a super_admin in public.users', target_email;
 END;
 $$;
 
--- 3. Cleanup existing broken users
-DELETE FROM auth.users WHERE email = 'mokwamoffat@gmail.com';
-
--- 4. Manually confirm the user email (Run this AFTER creating the user in UI)
--- UPDATE auth.users 
--- SET 
---   email_confirmed_at = now(),
---   confirmed_at = now(),
---   last_sign_in_at = now()
--- WHERE email = 'mokwamoffat@gmail.com';
-
--- 5. FINAL STEP (MANDATORY):
--- Now go to Supabase Dashboard -> Authentication -> Users
--- Create user: mokwamoffat@gmail.com / Johnosiemo
--- (Uncheck 'Send Confirm Email')
--- The login will work immediately after that.
--- ============================================================
+-- USAGE:
+-- SELECT ensure_super_admin('your-email@example.com');
