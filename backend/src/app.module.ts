@@ -7,6 +7,7 @@ import { join } from 'path';
 import * as depthLimit from 'graphql-depth-limit';
 import { LoggerModule } from 'nestjs-pino';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { SupabaseModule } from './database/supabase.module';
 import { AuthModule } from './auth/auth.module';
 import { TenantsModule } from './tenants/tenants.module';
@@ -18,6 +19,7 @@ import { DocumentsModule } from './documents/documents.module';
 import { HearingsModule } from './hearings/hearings.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { ArchivesModule } from './archives/archives.module';
+import { HealthModule } from './health/health.module';
 import { ActivitiesService } from './common/activities.service';
 import { ActivitiesResolver } from './common/activities.resolver';
 import { GqlThrottlerGuard } from './common/guards/throttler.guard';
@@ -38,6 +40,7 @@ import { GqlHttpExceptionFilter } from './common/filters/gql-exception.filter';
       ttl: 60000,
       limit: 60,
     }]),
+    EventEmitterModule.forRoot(),
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
@@ -56,6 +59,7 @@ import { GqlHttpExceptionFilter } from './common/filters/gql-exception.filter';
     HearingsModule,
     AnalyticsModule,
     ArchivesModule,
+    HealthModule,
   ],
   providers: [
     ActivitiesService, 
