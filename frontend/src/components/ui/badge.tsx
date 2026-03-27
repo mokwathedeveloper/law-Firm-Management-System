@@ -3,21 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 select-none shadow-sm",
+  "inline-flex items-center rounded-full border px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] transition-all duration-500 focus:outline-none focus:ring-[10px] focus:ring-slate-950/5 select-none shadow-[0_4px_12px_-4px_rgba(0,0,0,0.1)] backdrop-blur-2xl ring-1 ring-black/5",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-slate-950 text-white shadow-premium hover:shadow-premium-hover",
+          "border-white/20 bg-slate-950 text-white shadow-[0_10px_20px_-5px_rgba(0,0,0,0.3)] hover:shadow-[0_15px_30px_-10px_rgba(0,0,0,0.4)] hover:-translate-y-0.5",
         secondary:
-          "border-slate-200 bg-slate-100/50 text-slate-900 hover:bg-slate-100 backdrop-blur-sm",
+          "border-slate-200 bg-white/60 text-slate-900 hover:bg-white hover:border-slate-300",
         destructive:
-          "border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100/80 shadow-glow-danger",
-        outline: "text-slate-600 border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-950",
-        success: "border-emerald-100 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 shadow-glow-success",
-        warning: "border-amber-100 bg-amber-50 text-amber-700 hover:bg-amber-100 shadow-amber-100/20",
-        info: "border-blue-100 bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-glow",
-        muted: "border-slate-100 bg-slate-50 text-slate-400 font-bold",
+          "border-rose-200/50 bg-rose-50/80 text-rose-600 hover:bg-rose-100/80 shadow-rose-100/50",
+        outline: "text-slate-500 border-slate-200 bg-white/40 hover:bg-white hover:text-slate-950 hover:border-slate-300",
+        success: "border-emerald-200/50 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100/80 shadow-emerald-100/50",
+        warning: "border-amber-200/50 bg-amber-50/80 text-amber-700 hover:bg-amber-100/80 shadow-amber-100/50",
+        info: "border-blue-200/50 bg-blue-50/80 text-blue-700 hover:bg-blue-100/80 shadow-blue-100/50",
+        muted: "border-slate-100 bg-slate-50/80 text-slate-400 font-bold",
       },
     },
     defaultVariants: {
@@ -91,7 +91,7 @@ export function RoleBadge({ role, className }: { role: Role; className?: string 
   return (
     <Badge 
       variant="secondary" 
-      className={cn('whitespace-nowrap font-black px-2.5', className)} 
+      className={cn('whitespace-nowrap font-black px-3 py-1', className)} 
       title={meta.description}
     >
       {meta.label}
