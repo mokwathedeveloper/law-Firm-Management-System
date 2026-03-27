@@ -2,7 +2,7 @@
 import { useQuery } from '@apollo/client';
 import { useRouter } from 'next/navigation';
 import { useState, useMemo } from 'react';
-import { Plus, Filter, Briefcase, Search, LayoutGrid, List, Sparkles, MapPin, ArrowRight, Activity } from 'lucide-react';
+import { Sparkles, MapPin, Activity, Briefcase } from 'lucide-react';
 import { GET_CASES } from '@/lib/graphql';
 import { Case } from '@/types';
 import { DataTable } from '@/components/ui/DataTable';
@@ -13,8 +13,7 @@ import { Modal } from '@/components/ui/Modal';
 import { CaseForm } from '@/components/forms/CaseForm';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { cn } from '@/lib/utils';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 const container = {
   hidden: { opacity: 0 },
@@ -31,12 +30,22 @@ const item = {
 
 export default function CasesPage() {
   const { user, loading: userLoading } = useCurrentUser();
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
   const { data, loading } = useQuery(GET_CASES, {
-    skip: userLoading || !user
+    skip: userLoading || !user,
+    variables: {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    }
   });
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const router = useRouter();
-  const cases: Case[] = data?.cases ?? [];
+  
+  const cases: Case[] = data?.cases?.items ?? [];
+  const totalCount = data?.cases?.totalCount ?? 0;
 
   // Check for 'new' query parameter
   useMemo(() => {
@@ -57,7 +66,7 @@ export default function CasesPage() {
       className: 'w-64',
       render: (c: any) => (
         <div className="flex items-center gap-5">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center text-blue-500 font-mono text-[10px] font-black border border-white/5 shadow-inner group-hover:scale-110 transition-transform duration-500">
+          <div className="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center text-blue-500 font-mono text-[10px] font-black border border-white/50 shadow-inner group-hover:scale-110 transition-transform duration-500">
             {c.case_number.slice(-2)}
           </div>
           <div className="flex flex-col">
@@ -157,7 +166,7 @@ export default function CasesPage() {
       </motion.div>
 
 
-      {loading ? (
+      {loading && cases.length === 0 ? (
         <motion.div variants={item} className="space-y-12">
           <div className="h-14 w-full max-w-xl bg-slate-100/50 animate-pulse rounded-2xl shadow-inner" />
           <TableSkeleton rows={10} />
@@ -172,6 +181,12 @@ export default function CasesPage() {
                 searchPlaceholder="Deep search registry by matter title or identifier..."
                 onRowClick={c => router.push(`/cases/${c.id}`)}
                 emptyMessage="The matter registry is currently silent."
+                serverSide={true}
+                totalCount={totalCount}
+                page={page}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                loading={loading}
               />
           </div>
         </motion.div>
@@ -180,9 +195,9 @@ export default function CasesPage() {
       {/* Registry Summary Cards */}
       <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-8">
         {[
-          { label: 'Active Pipeline', value: cases.filter(c => c.status !== 'CLOSED').length, icon: Activity, color: 'text-blue-600' },
-          { label: 'Confirmed Filings', value: cases.length, icon: Briefcase, color: 'text-indigo-600' },
+          { label: 'Total Matters', value: totalCount, icon: Briefcase, color: 'text-indigo-600' },
           { label: 'Security Status', value: 'AES-256', icon: Sparkles, color: 'text-emerald-600' },
+          { label: 'System Health', value: 'OPTIMIZED', icon: Activity, color: 'text-blue-600' },
         ].map((stat, i) => (
           <div key={i} className="card-organic p-8 flex items-center gap-6 group hover:border-blue-100 transition-all duration-500">
             <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 shadow-inner group-hover:rotate-6 transition-transform">
