@@ -2,6 +2,7 @@
 import { useQuery, useMutation } from '@apollo/client';
 import { GET_TENANTS, ACTIVATE_TENANT, CREATE_TENANT } from '@/lib/graphql';
 import { Tenant } from '@/types';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { 
   Building2, 
   Plus, 
@@ -44,7 +45,10 @@ const item = {
 };
 
 export default function TenantsPage() {
-  const { data, loading, error } = useQuery<{ tenants: Tenant[] }>(GET_TENANTS);
+  const { user, loading: userLoading } = useCurrentUser();
+  const { data, loading, error } = useQuery<{ tenants: Tenant[] }>(GET_TENANTS, {
+    skip: userLoading || !user
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({ 
     name: '', 
